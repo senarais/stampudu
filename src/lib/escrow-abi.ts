@@ -1,0 +1,35 @@
+import { parseAbi } from "viem";
+
+/** Bagian ABI StampuduEscrow yang dipakai website dan server MCP. Sumber: contracts/src/StampuduEscrow.sol */
+export const escrowAbi = parseAbi([
+  "struct Mandate { address owner; address operator; uint128 maxPerPayment; uint128 totalLimit; uint128 spent; uint64 delay; uint64 expiresAt; bool active; }",
+  "struct Payment { uint256 mandateId; address payer; address recipient; uint128 amount; uint64 createdAt; uint64 releaseAt; uint8 status; bytes32 memo; }",
+  "function createMandate(address operator, uint128 maxPerPayment, uint128 totalLimit, uint64 delay, uint64 expiresAt) returns (uint256)",
+  "function pay(uint256 mandateId, address recipient, uint128 amount, bytes32 memo) returns (uint256)",
+  "function cancel(uint256 paymentId)",
+  "function release(uint256 paymentId)",
+  "function getMandate(uint256 mandateId) view returns (Mandate)",
+  "function getPayment(uint256 paymentId) view returns (Payment)",
+  "function remaining(uint256 mandateId) view returns (uint128)",
+  "function token() view returns (address)",
+  "event PaymentHeld(uint256 indexed paymentId, uint256 indexed mandateId, address indexed payer, address recipient, uint128 amount, uint64 releaseAt, bytes32 memo)",
+  "error ZeroAddress()",
+  "error BadDelay()",
+  "error BadLimits()",
+  "error NotOwner()",
+  "error NotOperator()",
+  "error MandateInactive()",
+  "error MandateExpired()",
+  "error OverPerPaymentLimit()",
+  "error OverTotalLimit()",
+  "error ZeroAmount()",
+  "error NotHeld()",
+  "error StillWaiting()",
+  "error WaitingOver()",
+  "error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
+  "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
+]);
+
+/** Status di kontrak: 0 None, 1 Held, 2 Cancelled, 3 Released. */
+export const STATUS_NAMES = ["none", "held", "cancelled", "released"] as const;
+export type ChainStatus = (typeof STATUS_NAMES)[number];
