@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
-import { ModeProvider } from "@/lib/mode";
+import { Providers } from "@/components/providers";
 import { themeScript } from "@/components/site/theme-toggle";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh">
-        <ModeProvider>{children}</ModeProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
