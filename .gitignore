@@ -16,3 +16,12 @@ next-env.d.ts
 *.log
 .vercel
 .DS_Store
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# tests
+test-results/
+playwright-report/

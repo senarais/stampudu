@@ -1,0 +1,124 @@
+"use client";
+
+import { AnimatedCircularProgressBar } from "@/components/ui/animated-circular-progress-bar";
+import { Status, type PaymentStatus } from "@/components/ui/status";
+import { Button } from "@/components/ui/button";
+import { formatDuration, formatUsdc, shortAddress } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export type StampProps = {
+  amount: bigint;
+  recipientName: string;
+  recipient: string;
+  agent: string;
+  memo?: string;
+  createdAt: number;
+  releaseAt: number;
+  status: PaymentStatus;
+  now: number | null;
+  onCancel?: () => void;
+  cancelling?: boolean;
+  className?: string;
+  /** Warna latar di belakang perangko, supaya lubang geriginya pas. */
+  behind?: string;
+};
+
+/** Satu pembayaran yang ditahan, digambar sebagai perangko. */
+export function Stamp({
+  amount,
+  recipientName,
+  recipient,
+  agent,
+  memo,
+  createdAt,
+  releaseAt,
+  status,
+  now,
+  onCancel,
+  cancelling,
+  className,
+  behind,
+}: StampProps) {
+  const total = Math.max(1, releaseAt - createdAt);
+  const left = now == null ? total : Math.max(0, releaseAt - now);
+  const waiting = status === "held" && left > 0;
+  const percentLeft = status === "held" ? (left / total) * 100 : 0;
+
+  return (
+    <article
+      className={cn("stamp-edge relative w-full max-w-[380px] p-[14px]", className)}
+      style={behind ? ({ "--behind": behind } as React.CSSProperties) : undefined}
+      data-testid="stamp"
+      data-status={status}
+    >
+      <div className="relative overflow-hidden border border-line p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[13px] text-ink-soft">{agent} membayar</p>
+            <h3 className="mt-0.5 truncate text-lg font-semibold">{recipientName}</h3>
+            <p className="font-mono text-xs text-ink-soft">{shortAddress(recipient)}</p>
+          </div>
+          <AnimatedCircularProgressBar
+            className="size-[86px] shrink-0 text-ink"
+            value={percentLeft}
+            gaugePrimaryColor={status === "held" ? "var(--blue)" : "var(--line)"}
+            gaugeSecondaryColor="var(--line)"
+          >
+            <span className="text-[10px] uppercase tracking-wider text-ink-soft">
+              {status === "held" ? (waiting ? "sisa" : "siap") : status === "released" ? "terkirim" : "batal"}
+            </span>
+            {status === "held" && waiting && (
+              <span className="mt-0.5 text-[11px] font-semibold leading-tight tabular-nums" data-testid="countdown">
+                {formatDuration(left / 1000)}
+              </span>
+            )}
+          </AnimatedCircularProgressBar>
+        </div>
+
+        <div className="mt-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="font-wide text-[40px] font-extrabold leading-none tabular-nums">
+              {formatUsdc(amount)}
+            </p>
+            <p className="mt-1 text-[13px] font-medium tracking-wide text-ink-soft">USDC</p>
+          </div>
+          <Status status={status} />
+        </div>
+
+        {memo && <p className="mt-4 border-t border-dashed border-line pt-3 text-sm text-ink-soft">{memo}</p>}
+
+        {status === "held" && onCancel && (
+          <Button
+            variant="danger"
+            className="mt-4 w-full"
+            onClick={onCancel}
+            disabled={!waiting || cancelling}
+            data-testid="cancel-button"
+          >
+            {cancelling ? "Membatalkan…" : waiting ? "Batalkan pembayaran" : "Masa tunggu habis"}
+          </Button>
+        )}
+
+        {status !== "held" && <CancellationMark status={status} />}
+      </div>
+    </article>
+  );
+}
+
+/** Cap miring di atas perangko: merah untuk dibatalkan, hijau untuk terkirim. */
+function CancellationMark({ status }: { status: "cancelled" | "released" }) {
+  const cancelled = status === "cancelled";
+  return (
+    <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+      <div
+        className={cn(
+          "-rotate-12 rounded-[4px] border-[3px] px-4 py-1.5 font-wide text-2xl font-extrabold uppercase tracking-[0.18em] opacity-85",
+          "animate-[stamp-in_0.35s_ease-out_both]",
+          cancelled ? "border-red text-red" : "border-green text-green",
+        )}
+      >
+        {cancelled ? "Dibatalkan" : "Terkirim"}
+      </div>
+    </div>
+  );
+}
