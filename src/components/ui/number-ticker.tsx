@@ -1,6 +1,7 @@
 // Diambil dari Magic UI "Number Ticker" (MIT): https://magicui.design/docs/components/number-ticker
 // Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/number-ticker.tsx
-// Perubahan: setelah animasi selesai, angka akhirnya ditulis persis (pegas bisa berhenti 0,01 sebelum target).
+// Perubahan: pegas dibuat berhenti lebih dekat ke target, dan angka akhirnya ditulis persis (sebelumnya bisa
+// berhenti 0,01 di bawah target, misalnya 38,69 untuk 38,70).
 "use client"
 
 import { useEffect, useRef, type ComponentPropsWithoutRef } from "react"
@@ -43,6 +44,8 @@ export function NumberTicker({
   const springValue = useSpring(motionValue, {
     damping: 60,
     stiffness: 100,
+    // Bawaan motion berhenti saat jaraknya < 0,01, jadi angka 2 desimal bisa tertahan satu angka di bawah target.
+    restDelta: 10 ** -(decimalPlaces + 2),
   })
   const isInView = useInView(ref, { once: true, margin: "0px" })
 
@@ -68,7 +71,7 @@ export function NumberTicker({
         // Pegas bisa berhenti sedikit sebelum target (mis. 22,69 untuk 22,70). Begitu jaraknya
         // tinggal kurang dari satu angka terakhir, tulis targetnya persis.
         const target = motionValue.get()
-        const close = Math.abs(target - latest) < 10 ** -decimalPlaces
+        const close = Math.abs(target - latest) < 1.5 * 10 ** -decimalPlaces
         ref.current.textContent = formatNumber(close ? target : latest, decimalPlaces)
       }
     })

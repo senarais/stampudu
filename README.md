@@ -71,6 +71,15 @@ hanya setelah `releaseAt`.
 - Mode contoh: pembayaran yang masa tunggunya habis ditandai terkirim setiap kali data contoh dibaca. Pilih masa tunggu
   1 menit untuk melihatnya.
 
+## Halaman bisa dibatalkan
+
+Halaman `/app/bisa-dibatalkan` (tautannya ada di bagian Masa tunggu) menampilkan semua pembayaran agent yang
+uangnya masih ditahan dan batas batalnya belum lewat: jumlahnya, total USDC, dan batas batal terdekat. Daftarnya
+bisa dicari (catatan atau alamat penerima) dan diurutkan (nominal, waktu bayar, batas batal). Yang batasnya
+kurang dari satu jam ditandai "segera". Tiap baris punya tombol batal dengan konfirmasi yang sama seperti di
+halaman aplikasi. Mode contoh membaca agent contoh; mode asli membaca kontrak di Base Sepolia, dan kalau
+`NEXT_PUBLIC_ESCROW_ADDRESS` kosong halaman ini menjelaskannya dan menawarkan mode contoh.
+
 ## Server MCP untuk AI agent
 
 Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.
