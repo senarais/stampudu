@@ -60,6 +60,13 @@ test.describe("fitur 5: tombol batalkan pembayaran", () => {
 
     await page.getByTestId("agent-payments").scrollIntoViewIfNeeded();
     if (shots) await page.getByTestId("agent-payments").screenshot({ path: `${shots}/batal-perangko-${info.project.name}.png` });
+    // Angka di halaman berakhir benar sesudah dua pembatalan: tinggal dua pembayaran contoh (18,50 + 4,20) yang ditahan,
+    // dan sisa batas izin kembali penuh. Angkanya baru beranimasi saat terlihat, jadi digulir dulu sebelum dicek dan difoto.
+    await page.getByTestId("held-total").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("held-total")).toHaveText("22,70");
+    await expect(waiting.getByTestId("held-list")).toContainText("2 pembayaran");
+    await page.getByTestId("budget-left").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("budget-left")).toContainText(/Sisa batas izin\s*20,00\s*USDC/);
     if (shots) await page.screenshot({ path: `${shots}/batal-halaman-${info.project.name}.png`, fullPage: true });
     expect(errors, errors.join("\n")).toEqual([]);
   });
