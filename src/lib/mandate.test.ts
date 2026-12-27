@@ -42,3 +42,19 @@ describe("izin bayar otomatis", () => {
     expect(agentErrorToIndonesian("sesuatu yang aneh")).toBe("Server menolak permintaan ini.");
   });
 });
+
+describe("delayLabel dan demoStateKey (fitur 4)", () => {
+  it("menampilkan masa tunggu dengan kata biasa", async () => {
+    const { delayLabel } = await import("@/lib/mandate");
+    expect(delayLabel(86400)).toBe("24 jam");
+    expect(delayLabel(3 * 86400)).toBe("3 hari");
+    expect(delayLabel(90 * 60)).toBe("1 jam 30 mnt");
+    expect(delayLabel(86400 + 6 * 3600)).toBe("1 hari 6 jam");
+  });
+  it("kunci data contoh tidak ikut berubah saat batas izin berubah", async () => {
+    const { demoStateKey } = await import("@/lib/mandate");
+    expect(demoStateKey("stp_demo_L1000-3000-3600-1767225600_abcDEF123456")).toBe("abcDEF123456");
+    expect(demoStateKey("stp_demo_L1000-3000-259200-1767225600_abcDEF123456")).toBe("abcDEF123456");
+    expect(demoStateKey("stp_demo_testtoken01")).toBe("stp_demo_testtoken01");
+  });
+});

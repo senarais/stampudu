@@ -16,9 +16,9 @@ import {
 } from "@/components/ui/choicebox";
 import { readConfig } from "@/lib/config";
 import { escrowAbi } from "@/lib/escrow-abi";
-import { formatDuration, formatUsdc, shortAddress } from "@/lib/format";
+import { formatUsdc, shortAddress } from "@/lib/format";
 import { useStored, writeStored } from "@/lib/local-store";
-import { DELAY_OPTIONS, EXPIRY_OPTIONS, fromStored, parseMandateForm, toStored, type MandateLimits } from "@/lib/mandate";
+import { DELAY_OPTIONS, EXPIRY_OPTIONS, delayLabel, fromStored, parseMandateForm, toStored, type MandateLimits } from "@/lib/mandate";
 import { useMode } from "@/lib/mode";
 import { useDemoWallet } from "@/lib/demo-wallet";
 import { cn } from "@/lib/utils";
@@ -196,7 +196,7 @@ function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: n
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
         <Fact icon={<Wallet size={14} />} label="Maks per bayar" value={`${formatUsdc(m.maxPerPayment)} USDC`} />
         <Fact icon={<ShieldCheck size={14} />} label="Batas total" value={`${formatUsdc(m.totalLimit)} USDC`} />
-        <Fact icon={<Hourglass size={14} />} label="Masa tunggu" value={formatDuration(m.delaySeconds).replace(" 0 mnt", "").replace(" 0 jam", "")} />
+        <Fact icon={<Hourglass size={14} />} label="Masa tunggu" value={delayLabel(m.delaySeconds)} />
         <Fact icon={<CalendarClock size={14} />} label="Berlaku sampai" value={new Date(m.expiresAt * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} />
       </dl>
       {pct != null && used != null && (
@@ -222,7 +222,7 @@ function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; va
   );
 }
 
-function useClock(intervalMs = 30_000) {
+export function useClock(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), intervalMs);
@@ -295,7 +295,7 @@ function DemoMandate() {
 
 // ------------------------------------------------------------------ mode asli
 
-type ServerStatus = { ready: boolean; missing: string[]; operator: string | null };
+export type ServerStatus = { ready: boolean; missing: string[]; operator: string | null };
 type Step = "idle" | "approve" | "create" | "done";
 
 function RealMandate() {
@@ -505,7 +505,7 @@ function RealMandate() {
   );
 }
 
-function friendly(e: unknown): string {
+export function friendly(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   if (/rejected|denied|4001/i.test(msg)) return "Permintaan ditolak di MetaMask. Tidak ada yang berubah.";
   if (/insufficient funds|gas/i.test(msg)) return "ETH test untuk gas di Base Sepolia belum cukup.";

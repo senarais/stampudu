@@ -99,3 +99,34 @@ describe("izin dari halaman (fitur 3): batas ikut di token contoh", () => {
     await client.close();
   });
 });
+
+describe("masa tunggu bisa diubah (fitur 4)", () => {
+  it("masa tunggu baru berlaku untuk pembayaran berikutnya, pembayaran lama dan sisa batas tetap", async () => {
+    const { parseMandateForm, demoStateKey } = await import("@/lib/mandate");
+    const { newDemoToken, retargetDemoToken } = await import("@/lib/agent-token");
+    const r = parseMandateForm({ perPayment: "10", total: "30", delaySeconds: 3600, days: 7 }, Date.now());
+    if (!r.ok) throw new Error(r.error);
+    const before = newDemoToken(r.limits);
+    const after = retargetDemoToken(before, { ...r.limits, delaySeconds: 3 * 86400 });
+    expect(after).not.toBe(before);
+    expect(demoStateKey(after)).toBe(demoStateKey(before));
+
+    const a = await connect(handle, before);
+    const first = (await a.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "lama" } })).structuredContent as Record<string, string>;
+    await a.close();
+
+    const b = await connect(handle, after);
+    const limit = await b.callTool({ name: "get_spending_limit", arguments: {} });
+    expect(limit.structuredContent).toMatchObject({ remaining_usdc: "22.00", waiting_period_seconds: 3 * 86400 });
+    const second = (await b.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "5", note: "baru" } })).structuredContent as Record<string, string>;
+    expect(Date.parse(second.release_at) - Date.parse(second.created_at)).toBe(3 * 86400 * 1000);
+
+    const list = (await b.callTool({ name: "list_payments", arguments: { status: "held", limit: 20 } })).structuredContent as {
+      payments: Record<string, string>[];
+    };
+    const old = list.payments.find((p) => p.id === first.id)!;
+    expect(Date.parse(old.release_at) - Date.parse(old.created_at)).toBe(3600 * 1000);
+    expect(list.payments.some((p) => p.id === second.id)).toBe(true);
+    await b.close();
+  });
+});

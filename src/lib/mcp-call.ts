@@ -34,3 +34,7 @@ export async function callTool(token: string, name: string, args: Record<string,
 }
 
 export const asPayments = (data: Record<string, unknown>) => (data.payments as PaymentView[]) ?? [];
+
+/** Dikirim di halaman setiap agent berhasil membayar, supaya bagian lain (misalnya Masa tunggu) ikut memuat ulang. */
+export const PAYMENTS_CHANGED = "stampudu:payments-changed";
+export const announcePaymentsChanged = () => window.dispatchEvent(new Event(PAYMENTS_CHANGED));

@@ -16,7 +16,7 @@ import { AnimatedSpan, Terminal } from "@/components/ui/terminal";
 import { Stamp } from "@/components/stamp/stamp";
 import { useMode } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
-import { asPayments, callTool } from "@/lib/mcp-call";
+import { announcePaymentsChanged, asPayments, callTool } from "@/lib/mcp-call";
 import {
   claudeCodeCommand,
   cleanLabel,
@@ -462,6 +462,7 @@ function Playground({
       const p = r.data as unknown as PaymentView;
       push("in", `← dibayar otomatis tanpa persetujuan: ${p.amount_usdc} USDC ditahan sampai ${new Date(p.release_at).toLocaleString("id-ID")}`);
       await refresh();
+      announcePaymentsChanged();
     } else {
       push("err", `← ditolak: ${agentErrorToIndonesian(r.text)}`);
     }
