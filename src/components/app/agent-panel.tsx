@@ -28,9 +28,13 @@ import {
 import { decimalToUsdc } from "@/lib/usdc";
 import { shortAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useStored } from "@/lib/local-store";
+import { fromStored, parseDemoLimits, sameLimits } from "@/lib/mandate";
+import { agentErrorToIndonesian } from "@/lib/agent-errors";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { DEMO_AGENT_KEY, DEMO_MANDATE_KEY, REAL_MANDATE_KEY } from "@/components/app/mandate-panel";
 import type { PaymentView } from "@/lib/server/types";
 
-const DEMO_KEY = "stampudu-demo-agent";
 const DEMO_RECIPIENT = "0x5ea7000000000000000000000000000000000e05";
 
 type AgentToken = { token: string; label: string };
@@ -85,54 +89,46 @@ function Heading({ demo }: { demo: boolean }) {
 // ------------------------------------------------------------------ mode contoh
 
 function DemoAgent() {
-  const [agent, setAgent] = useState<AgentToken | null>(null);
+  const [raw, setRaw] = useStored(DEMO_AGENT_KEY);
+  const [mandateRaw] = useStored(DEMO_MANDATE_KEY);
   const [label, setLabel] = useState("Agen Riset");
-  const [loaded, setLoaded] = useState(false);
+  const mandate = fromStored(mandateRaw);
 
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(DEMO_KEY) ?? "null",
-      ) as AgentToken | null;
-      if (saved?.token) setAgent(saved);
-    } catch {}
-    setLoaded(true);
-  }, []);
+  let agent: AgentToken | null = null;
+  try {
+    const saved = raw ? (JSON.parse(raw) as AgentToken) : null;
+    // Token yang dibuat untuk batas izin lain tidak dipakai lagi.
+    if (saved?.token && mandate && sameLimits(parseDemoLimits(saved.token), mandate)) agent = saved;
+  } catch {}
 
   const create = () => {
+    if (!mandate) return;
     const clean = cleanLabel(label) ?? "Agen contoh";
-    const next = { token: newDemoToken(), label: clean };
-    localStorage.setItem(DEMO_KEY, JSON.stringify(next));
-    setAgent(next);
-  };
-  const reset = () => {
-    localStorage.removeItem(DEMO_KEY);
-    setAgent(null);
+    setRaw(JSON.stringify({ token: newDemoToken(mandate), label: clean }));
   };
 
-  if (!loaded) return <Shell className="h-64 animate-pulse" />;
+  if (raw === undefined || mandateRaw === undefined) return <Shell className="h-64 animate-pulse" />;
 
   return (
     <Shell>
       <Heading demo />
-      {!agent ? (
+      {!mandate ? (
+        <p className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="agent-needs-mandate">
+          Aktifkan izin bayar otomatis di atas dulu. Token agent selalu terikat ke satu izin, jadi agent tidak bisa membayar
+          di luar batasnya.
+        </p>
+      ) : !agent ? (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
           <Field label="Nama agent" htmlFor="agent-label">
-            <input
-              id="agent-label"
-              className={inputClass}
-              value={label}
-              maxLength={40}
-              onChange={(e) => setLabel(e.target.value)}
-            />
+            <input id="agent-label" className={inputClass} value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} />
           </Field>
           <Button onClick={create} data-testid="create-token">
-            <KeyRound size={16} /> Buat token contoh
+            <KeyRound size={16} /> Buat token untuk izin #{mandate.id}
           </Button>
         </div>
       ) : (
         <>
-          <TokenBox agent={agent} demo onReset={reset} />
+          <TokenBox agent={agent} demo onReset={() => setRaw(null)} />
           <Playground agent={agent} defaultRecipient={DEMO_RECIPIENT} demo />
         </>
       )}
@@ -153,7 +149,11 @@ function RealAgent() {
   const { address, status } = useConnection();
   const { signMessageAsync, isPending } = useSignMessage();
   const [server, setServer] = useState<ServerStatus | null>(null);
+  const [chosenMandate] = useStored(REAL_MANDATE_KEY);
   const [mandateId, setMandateId] = useState("");
+  useEffect(() => {
+    if (chosenMandate) setMandateId(chosenMandate);
+  }, [chosenMandate]);
   const [label, setLabel] = useState("Agen Riset");
   const [agent, setAgent] = useState<AgentToken | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -423,9 +423,18 @@ function Playground({
       { id: Date.now() + Math.random(), kind, text },
     ]);
 
+  const [limit, setLimit] = useState<{ remaining: number; perPayment: string } | null>(null);
+
   const refresh = useCallback(async () => {
-    const r = await callTool(agent.token, "list_payments", { limit: 6 });
+    const [r, l] = await Promise.all([
+      callTool(agent.token, "list_payments", { limit: 6 }),
+      callTool(agent.token, "get_spending_limit", {}),
+    ]);
     if (r.ok) setPayments(asPayments(r.data));
+    if (l.ok) {
+      const d = l.data as { remaining_usdc?: string; max_per_payment_usdc?: string };
+      if (d.remaining_usdc) setLimit({ remaining: Number(d.remaining_usdc), perPayment: d.max_per_payment_usdc ?? "" });
+    }
   }, [agent.token]);
 
   useEffect(() => {
@@ -451,13 +460,10 @@ function Playground({
     });
     if (r.ok) {
       const p = r.data as unknown as PaymentView;
-      push(
-        "in",
-        `← ${p.status}: ${p.amount_usdc} USDC ditahan sampai ${new Date(p.release_at).toLocaleString("id-ID")}`,
-      );
+      push("in", `← dibayar otomatis tanpa persetujuan: ${p.amount_usdc} USDC ditahan sampai ${new Date(p.release_at).toLocaleString("id-ID")}`);
       await refresh();
     } else {
-      push("err", `← ditolak: ${r.text}`);
+      push("err", `← ditolak: ${agentErrorToIndonesian(r.text)}`);
     }
     setBusy(false);
   };
@@ -470,10 +476,17 @@ function Playground({
         </h3>
         <p className="mt-1 text-sm text-ink-soft">
           Tombol ini mengirim permintaan yang sama persis dengan AI agent ke
-          server MCP.
+          server MCP. Pembayarannya langsung jalan tanpa menunggu persetujuanmu, selama masih di dalam batas izin.
           {!demo &&
             " Di mode asli, USDC test di dompetmu benar-benar ditahan di kontrak."}
         </p>
+        {limit && (
+          <p className="mt-3 inline-flex flex-wrap items-baseline gap-x-2 rounded-[var(--radius-btn)] bg-blue-soft px-3 py-2 text-sm" data-testid="budget-left">
+            <span className="text-ink-soft">Sisa batas izin</span>
+            <NumberTicker value={limit.remaining} decimalPlaces={2} className="font-wide text-lg font-bold text-ink" />
+            <span className="text-ink-soft">USDC · maks {Number(limit.perPayment).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per bayar</span>
+          </p>
+        )}
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <form className="grid content-start gap-3" onSubmit={pay}>
             <Field label="Alamat penerima" htmlFor="pay-recipient">

@@ -58,21 +58,25 @@ export function Stamp({
             <h3 className="mt-0.5 truncate text-lg font-semibold">{recipientName}</h3>
             <p className="font-mono text-xs text-ink-soft">{shortAddress(recipient)}</p>
           </div>
+          {status === "held" ? (
           <AnimatedCircularProgressBar
             className="size-[86px] shrink-0 text-ink"
             value={percentLeft}
-            gaugePrimaryColor={status === "held" ? "var(--blue)" : "var(--line)"}
+            gaugePrimaryColor="var(--blue)"
             gaugeSecondaryColor="var(--line)"
           >
             <span className="text-[10px] uppercase tracking-wider text-ink-soft">
-              {status === "held" ? (waiting ? "sisa" : "siap") : status === "released" ? "terkirim" : "batal"}
+              {waiting ? "sisa" : "siap"}
             </span>
-            {status === "held" && waiting && (
-              <span className="mt-0.5 text-[11px] font-semibold leading-tight tabular-nums" data-testid="countdown">
+            {waiting && (
+              <span className="mt-0.5 max-w-[60px] text-center text-[11px] font-semibold leading-tight tabular-nums" data-testid="countdown">
                 {formatDuration(left / 1000)}
               </span>
             )}
           </AnimatedCircularProgressBar>
+          ) : (
+            <CancellationMark status={status} />
+          )}
         </div>
 
         <div className="mt-5 flex items-end justify-between gap-4">
@@ -99,20 +103,22 @@ export function Stamp({
           </Button>
         )}
 
-        {status !== "held" && <CancellationMark status={status} />}
       </div>
     </article>
   );
 }
 
-/** Cap miring di atas perangko: merah untuk dibatalkan, hijau untuk terkirim. */
+/**
+ * Cap miring di pojok kanan atas, di tempat lingkaran hitung mundur, supaya tidak menutupi nominal.
+ * Merah untuk dibatalkan, hijau untuk terkirim.
+ */
 function CancellationMark({ status }: { status: "cancelled" | "released" }) {
   const cancelled = status === "cancelled";
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+    <div className="pointer-events-none grid h-[86px] shrink-0 place-items-center" aria-hidden="true">
       <div
         className={cn(
-          "-rotate-12 rounded-[4px] border-[3px] px-4 py-1.5 font-wide text-2xl font-extrabold uppercase tracking-[0.18em] opacity-85",
+          "-rotate-12 rounded-[4px] border-[3px] px-2.5 py-1 font-wide text-sm font-extrabold uppercase tracking-[0.14em] opacity-85",
           "animate-[stamp-in_0.35s_ease-out_both]",
           cancelled ? "border-red text-red" : "border-green text-green",
         )}

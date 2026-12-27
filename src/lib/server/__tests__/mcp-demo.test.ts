@@ -71,3 +71,31 @@ describe("server MCP, mode contoh (tanpa key apa pun)", () => {
     expect(JSON.stringify(j)).not.toContain(live);
   });
 });
+
+describe("izin dari halaman (fitur 3): batas ikut di token contoh", () => {
+  it("agent bayar otomatis sesuai batas izin di token, dan ditolak di luar batas", async () => {
+    const { parseMandateForm } = await import("@/lib/mandate");
+    const { newDemoToken } = await import("@/lib/agent-token");
+    const now = Date.now();
+    const r = parseMandateForm({ perPayment: "10", total: "15", delaySeconds: 3600, days: 7 }, now);
+    if (!r.ok) throw new Error(r.error);
+    const token = newDemoToken(r.limits);
+    const client = await connect(handle, token);
+
+    const limit = await client.callTool({ name: "get_spending_limit", arguments: {} });
+    expect(limit.structuredContent).toMatchObject({ max_per_payment_usdc: "10.00", remaining_usdc: "15.00", waiting_period_seconds: 3600 });
+
+    const ok = await client.callTool({ name: "pay", arguments: { recipient: "0x5ea7000000000000000000000000000000000e05", amount_usdc: "9" } });
+    expect(ok.isError).toBeFalsy();
+    const held = ok.structuredContent as { release_at: string; created_at: string };
+    expect(Date.parse(held.release_at) - Date.parse(held.created_at)).toBe(3600 * 1000);
+
+    const over = await client.callTool({ name: "pay", arguments: { recipient: "0x5ea7000000000000000000000000000000000e05", amount_usdc: "10.5" } });
+    expect(over.isError).toBe(true);
+    expect(textOf(over)).toContain("per-payment limit");
+    const budget = await client.callTool({ name: "pay", arguments: { recipient: "0x5ea7000000000000000000000000000000000e05", amount_usdc: "7" } });
+    expect(budget.isError).toBe(true);
+    expect(textOf(budget)).toContain("total budget");
+    await client.close();
+  });
+});

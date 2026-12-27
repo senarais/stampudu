@@ -12,6 +12,7 @@ export const BASE_SEPOLIA_CHAIN_ID = 84532;
 export type PublicEnv = {
   NEXT_PUBLIC_ESCROW_ADDRESS?: string;
   NEXT_PUBLIC_USDC_ADDRESS?: string;
+  NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK?: string;
   NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL?: string;
   NEXT_PUBLIC_SUPABASE_URL?: string;
   NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
@@ -21,6 +22,7 @@ export type PublicEnv = {
 export const publicEnv: PublicEnv = {
   NEXT_PUBLIC_ESCROW_ADDRESS: process.env.NEXT_PUBLIC_ESCROW_ADDRESS,
   NEXT_PUBLIC_USDC_ADDRESS: process.env.NEXT_PUBLIC_USDC_ADDRESS,
+  NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK: process.env.NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK,
   NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL: process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -35,6 +37,10 @@ export function readConfig(env: PublicEnv = publicEnv) {
       ? env.NEXT_PUBLIC_USDC_ADDRESS!.trim()
       : DEFAULT_USDC_BASE_SEPOLIA,
     rpcUrl: env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL?.trim() || DEFAULT_BASE_SEPOLIA_RPC,
+    /** Blok saat kontrak dipasang; kosong = baca 9.000 blok terakhir saja. */
+    escrowDeployBlock: /^\d{1,12}$/.test(env.NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK?.trim() ?? "")
+      ? BigInt(env.NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK!.trim())
+      : null,
     supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL?.trim() || null,
     supabaseAnonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || null,
   };
