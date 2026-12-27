@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CancelControl, useCancelPayment } from "@/components/app/cancel-payment";
 import { ArrowRight, Hourglass, Loader2, Save } from "lucide-react";
 import { hexToString, type Address } from "viem";
 import { useConnection, usePublicClient, useWriteContract } from "wagmi";
@@ -83,7 +84,9 @@ function WaitingBody({
   saving,
   error,
   saveNote,
+  onCancel,
 }: {
+  onCancel: (id: string) => Promise<string | null>;
   mandateId: string;
   delaySeconds: number;
   held: HeldPayment[] | null;
@@ -163,12 +166,20 @@ function WaitingBody({
         </form>
       </div>
 
-      <HeldList held={held} now={now} />
+      <HeldList held={held} now={now} onCancel={onCancel} />
     </div>
   );
 }
 
-function HeldList({ held, now }: { held: HeldPayment[] | null; now: number | null }) {
+function HeldList({
+  held,
+  now,
+  onCancel,
+}: {
+  held: HeldPayment[] | null;
+  now: number | null;
+  onCancel: (id: string) => Promise<string | null>;
+}) {
   const rows = (held ?? []).filter((p) => !now || p.releaseAt > now).sort((a, b) => a.releaseAt - b.releaseAt);
   const total = rows.reduce((s, p) => s + p.amount, BigInt(0));
   const next = rows[0];
@@ -207,7 +218,7 @@ function HeldList({ held, now }: { held: HeldPayment[] | null; now: number | nul
         <AnimatedList delay={120} className="mt-4 items-stretch gap-2">
           {/* Animated List menampilkan anak terakhir paling atas, jadi urutannya dibalik. */}
           {[...rows].reverse().map((p) => (
-            <HeldRow key={p.id} p={p} now={now} />
+            <HeldRow key={p.id} p={p} now={now} onCancel={onCancel} />
           ))}
         </AnimatedList>
       )}
@@ -215,7 +226,7 @@ function HeldList({ held, now }: { held: HeldPayment[] | null; now: number | nul
   );
 }
 
-function HeldRow({ p, now }: { p: HeldPayment; now: number | null }) {
+function HeldRow({ p, now, onCancel }: { p: HeldPayment; now: number | null; onCancel: (id: string) => Promise<string | null> }) {
   const span = Math.max(1, p.releaseAt - p.createdAt);
   const pct = now ? Math.min(100, Math.max(0, ((now - p.createdAt) / span) * 100)) : 0;
   return (
@@ -240,6 +251,13 @@ function HeldRow({ p, now }: { p: HeldPayment; now: number | null }) {
           sisa {now ? formatDuration((p.releaseAt - now) / 1000) : "…"} dari {delayLabel(Math.round(span / 1000))}
         </span>
       </p>
+      <CancelControl
+        compact
+        className="mt-2.5"
+        amountLabel={formatUsdc(p.amount)}
+        recipientLabel={shortAddress(p.recipient)}
+        onCancel={() => onCancel(p.id)}
+      />
     </div>
   );
 }
@@ -274,6 +292,8 @@ function DemoWaiting() {
   try {
     token = agentRaw ? (JSON.parse(agentRaw) as { token: string }).token : null;
   } catch {}
+
+  const cancel = useCancelPayment({ demo: true, token });
 
   const load = useCallback(async () => {
     if (!token) return setHeld([]);
@@ -312,6 +332,7 @@ function DemoWaiting() {
           delaySeconds={mandate.delaySeconds}
           held={held}
           onSave={save}
+          onCancel={cancel}
           saveNote="Di mode contoh, token agent ikut diperbarui otomatis."
         />
       )}
@@ -335,6 +356,7 @@ function RealWaiting() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const connected = status === "connected" && chainId === baseSepolia.id && !!address;
+  const cancel = useCancelPayment({ demo: false });
 
   const loadMandate = useCallback(async () => {
     if (!publicClient || !escrowAddress || !selected) return setMandate(null);
@@ -444,6 +466,7 @@ function RealWaiting() {
           onSave={save}
           saving={saving}
           error={error}
+          onCancel={cancel}
           saveNote="MetaMask meminta satu konfirmasi, biayanya hanya gas testnet."
         />
       )}

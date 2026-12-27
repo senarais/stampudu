@@ -130,3 +130,55 @@ describe("masa tunggu bisa diubah (fitur 4)", () => {
     await b.close();
   });
 });
+
+describe("tombol batalkan (fitur 5), mode contoh", () => {
+  it("pemilik membatalkan selama masa tunggu: status dibatalkan, sisa batas kembali, agent tidak bisa membatalkan", async () => {
+    const { parseMandateForm } = await import("@/lib/mandate");
+    const { newDemoToken } = await import("@/lib/agent-token");
+    const { cancelDemoPayment } = await import("@/lib/server/backends");
+    const r = parseMandateForm({ perPayment: "10", total: "20", delaySeconds: 3600, days: 7 }, Date.now());
+    if (!r.ok) throw new Error(r.error);
+    const token = newDemoToken(r.limits);
+    const client = await connect(handle, token);
+    const tools = await client.listTools();
+    expect(tools.tools.some((t) => /cancel/i.test(t.name))).toBe(false);
+
+    const paid = (await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "salah bayar" } }))
+      .structuredContent as Record<string, string>;
+    expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "12.00" });
+
+    const cancelled = cancelDemoPayment(token, paid.id);
+    expect(cancelled.status).toBe("cancelled");
+    expect(cancelled.cancellable_until).toBeNull();
+    expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "20.00" });
+    const got = (await client.callTool({ name: "get_payment", arguments: { payment_id: paid.id } })).structuredContent as Record<string, string>;
+    expect(got.status).toBe("cancelled");
+
+    // Tidak bisa dibatalkan dua kali.
+    expect(() => cancelDemoPayment(token, paid.id)).toThrow(/sudah tidak ditahan/);
+    // Pembayaran contoh bawaan juga bisa dibatalkan, dan hanya untuk token ini.
+    expect(cancelDemoPayment(token, "contoh-1").status).toBe("cancelled");
+    const other = await connect(handle, newDemoToken(r.limits));
+    const otherList = (await other.callTool({ name: "list_payments", arguments: { status: "held", limit: 20 } })).structuredContent as {
+      payments: { id: string }[];
+    };
+    expect(otherList.payments.some((p) => p.id === "contoh-1")).toBe(true);
+    await other.close();
+    await client.close();
+  });
+
+  it("setelah masa tunggu habis tidak bisa dibatalkan lagi", async () => {
+    const { demoBackend, cancelDemoPayment } = await import("@/lib/server/backends");
+    const { parseMandateForm } = await import("@/lib/mandate");
+    const { newDemoToken } = await import("@/lib/agent-token");
+    let now = Date.now();
+    const clock = () => now;
+    const r = parseMandateForm({ perPayment: "10", total: "20", delaySeconds: 3600, days: 7 }, now);
+    if (!r.ok) throw new Error(r.error);
+    const token = newDemoToken(r.limits);
+    const p = await demoBackend(token, "tes", clock).pay({ recipient: RECIPIENT, amount: BigInt(5_000_000), note: "" });
+    now += 3600 * 1000;
+    expect(() => cancelDemoPayment(token, p.id, clock)).toThrow(/sudah habis/);
+    expect(() => cancelDemoPayment(token, "tidak-ada", clock)).toThrow(/tidak ditemukan/);
+  });
+});

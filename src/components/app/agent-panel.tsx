@@ -16,7 +16,8 @@ import { AnimatedSpan, Terminal } from "@/components/ui/terminal";
 import { Stamp } from "@/components/stamp/stamp";
 import { useMode } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
-import { announcePaymentsChanged, asPayments, callTool } from "@/lib/mcp-call";
+import { announcePaymentsChanged, asPayments, callTool, PAYMENTS_CHANGED } from "@/lib/mcp-call";
+import { CancelControl, useCancelPayment } from "@/components/app/cancel-payment";
 import {
   claudeCodeCommand,
   cleanLabel,
@@ -26,7 +27,7 @@ import {
   tokenMessage,
 } from "@/lib/agent-token";
 import { decimalToUsdc } from "@/lib/usdc";
-import { shortAddress } from "@/lib/format";
+import { formatUsdc, shortAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useStored } from "@/lib/local-store";
 import { fromStored, parseDemoLimits, sameLimits } from "@/lib/mandate";
@@ -441,6 +442,15 @@ function Playground({
     void refresh();
   }, [refresh]);
 
+  // Pembatalan bisa datang dari bagian lain halaman (Masa tunggu), jadi muat ulang setiap ada perubahan.
+  useEffect(() => {
+    const on = () => void refresh();
+    window.addEventListener(PAYMENTS_CHANGED, on);
+    return () => window.removeEventListener(PAYMENTS_CHANGED, on);
+  }, [refresh]);
+
+  const cancel = useCancelPayment({ demo: !!demo, token: agent.token });
+
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^0x[0-9a-fA-F]{40}$/.test(recipient.trim()))
@@ -553,8 +563,9 @@ function Playground({
       <div className="mt-8">
         <h3 className="font-wide text-lg font-bold">Pembayaran dari agent</h3>
         <p className="mt-1 text-sm text-ink-soft">
-          Diambil lewat tool list_payments. Membatalkan pembayaran datang di
-          fitur berikutnya.
+          Diambil lewat tool list_payments. Selama masa tunggu, kamu bisa
+          membatalkannya dan uangnya kembali ke dompetmu. Agent tidak punya
+          tool untuk membatalkan.
         </p>
         <div
           className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -574,6 +585,13 @@ function Playground({
               releaseAt={Date.parse(p.release_at)}
               status={p.status}
               now={now}
+              cancelAction={
+                <CancelControl
+                  amountLabel={formatUsdc(decimalToUsdc(p.amount_usdc) ?? BigInt(0))}
+                  recipientLabel={shortAddress(p.recipient)}
+                  onCancel={() => cancel(p.id)}
+                />
+              }
             />
           ))}
         </div>
