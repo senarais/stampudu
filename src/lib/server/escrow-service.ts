@@ -14,6 +14,7 @@ import {
 import { escrowAbi, STATUS_NAMES } from "@/lib/escrow-abi";
 import { usdcToDecimal } from "@/lib/usdc";
 import { PaymentError, type PaymentView, type SpendingLimit } from "@/lib/server/types";
+import { releaseDuePayments } from "@/lib/server/release-due";
 
 export type EscrowDeps = {
   publicClient: PublicClient;
@@ -182,6 +183,9 @@ export function createEscrowService(deps: EscrowDeps) {
       if (!p || p.mandateId !== mandateId) return null;
       return toView(paymentId, p, await nowSeconds());
     },
+
+    /** Penerusan otomatis: teruskan semua pembayaran yang masa tunggunya sudah habis (dipanggil penjadwal). */
+    releaseDue: () => releaseDuePayments(deps),
 
     async listPayments(mandateId: bigint, limit: number): Promise<PaymentView[]> {
       const latest = await publicClient.getBlockNumber({ cacheTime: 0 });

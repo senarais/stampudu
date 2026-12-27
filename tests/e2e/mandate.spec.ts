@@ -17,7 +17,8 @@ test.describe("fitur 3: bayar otomatis tanpa menunggu persetujuan", () => {
     await mandate.getByLabel("Maks per bayar").fill("10");
     await mandate.getByLabel("Batas total").fill("15");
     await mandate.getByRole("radio", { name: "1 jam" }).click();
-    await mandate.getByRole("radio", { name: "7 hari" }).click();
+    // "7 hari" juga ada di pilihan masa tunggu sejak fitur 6, jadi dipilih dari kelompok masa berlaku izin.
+    await mandate.getByRole("radiogroup", { name: "Izin berlaku selama" }).getByRole("radio", { name: "7 hari" }).click();
     if (shots) await page.screenshot({ path: `${shots}/izin-form-${info.project.name}.png`, fullPage: true });
 
     // Batas per bayar lebih besar dari total ditolak dengan pesan jelas.

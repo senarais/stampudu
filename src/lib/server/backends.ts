@@ -72,7 +72,10 @@ export function demoBackend(token: string, label = "Agent contoh", clock: () => 
   const own = parseDemoLimits(token);
   const L = own ?? DEMO_LIMITS;
   const expiresAtMs = () => (own ? own.expiresAt * 1000 : clock() + 30 * 86_400_000);
-  const all = () => [...state.payments, ...sampleViews(clock(), state.cancelledSamples)];
+  const all = () => {
+    forwardDueDemo(state, clock());
+    return [...state.payments, ...sampleViews(clock(), state.cancelledSamples)];
+  };
   return {
     mode: "demo",
     agentLabel: label,
@@ -118,6 +121,19 @@ export function demoBackend(token: string, label = "Agent contoh", clock: () => 
   };
 }
 
+/**
+ * Penjadwal contoh (Checklist 6): sama seperti penjadwal asli, pembayaran yang masih ditahan dan masa tunggunya sudah
+ * habis ditandai "diteruskan". Ini dijalankan setiap kali data contoh dibaca, jadi tidak perlu proses di latar.
+ */
+function forwardDueDemo(state: DemoState, now: number) {
+  for (const p of state.payments) {
+    if (p.status === "held" && Date.parse(p.release_at) <= now) {
+      p.status = "released";
+      p.cancellable_until = null;
+    }
+  }
+}
+
 export class CancelError extends Error {}
 
 /**
@@ -128,6 +144,7 @@ export class CancelError extends Error {}
 export function cancelDemoPayment(token: string, id: string, clock: () => number = Date.now): PaymentView {
   const state = demoState(demoStateKey(token));
   const now = clock();
+  forwardDueDemo(state, now);
   const own = state.payments.find((p) => p.id === id);
   if (own) {
     if (own.status !== "held") throw new CancelError("Pembayaran ini sudah tidak ditahan, jadi tidak bisa dibatalkan.");

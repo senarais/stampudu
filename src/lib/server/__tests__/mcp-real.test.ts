@@ -17,6 +17,8 @@ import { createMcpHandler } from "@/lib/server/mcp-handler";
 import { createAgentTokenHandler } from "@/lib/server/agent-token-handler";
 import { hashToken, MemoryTokenStore, newLiveToken } from "@/lib/server/token-store";
 import type { RealContext } from "@/lib/server/real-context";
+import { createReleaseHandler } from "@/lib/server/release-handler";
+import { MemoryReleaseRunStore } from "@/lib/server/release-runs";
 import { connect, textOf } from "./mcp-client";
 
 const anvilBin = process.env.ANVIL_BIN || "anvil";
@@ -225,6 +227,70 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
       .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(1)], account: owner })
       .then(() => null, (e: unknown) => e);
     expect(cancelRevertMessage(late)).toContain("sudah habis");
+    await client.close();
+  });
+  it("penjadwal meneruskan otomatis setelah masa tunggu (fitur 6): hanya yang sudah waktunya, uang sampai ke penerima", async () => {
+    const SECRET = "rahasia-penjadwal-uji-123456";
+    const runs = new MemoryReleaseRunStore();
+    const release = createReleaseHandler({ loadReal: () => real, secret: () => SECRET, runs: () => runs });
+    const post = (auth?: string) =>
+      release(new Request("http://localhost/api/release", { method: "POST", headers: auth ? { authorization: auth } : {} }));
+    const balance = (a: Address) => pub.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [a] });
+
+    // Tanpa rahasia yang cocok ditolak, dan rahasia kosong di server berarti fitur belum disiapkan.
+    expect((await post()).status).toBe(401);
+    expect((await post("Bearer salah-salah-salah-salah")).status).toBe(401);
+    const noSecret = await createReleaseHandler({ loadReal: () => real, secret: () => undefined })(new Request("http://localhost/api/release", { method: "POST" }));
+    expect(noSecret.status).toBe(503);
+    expect(await noSecret.json()).toMatchObject({ missing: ["CRON_SECRET"] });
+    const notReal = await createReleaseHandler({ loadReal: () => ({ ok: false, missing: ["RELAYER_PRIVATE_KEY"] }), secret: () => SECRET })(
+      new Request("http://localhost/api/release", { method: "POST", headers: { authorization: `Bearer ${SECRET}` } }),
+    );
+    expect(notReal.status).toBe(503);
+    expect(await notReal.json()).toMatchObject({ missing: ["RELAYER_PRIVATE_KEY"] });
+
+    // Pembayaran baru (masa tunggu 2 jam dari tes fitur 4) belum boleh diteruskan.
+    const client = await connect(handle(), liveToken);
+    const paid = (await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "3", note: "Belum waktunya" } }))
+      .structuredContent as Record<string, string>;
+    expect(paid.id).toBe("3");
+
+    // Pembayaran 1 (12,50) sudah lewat masa tunggunya, pembayaran 2 sudah dibatalkan, pembayaran 3 masih menunggu.
+    const shopBefore = await balance(shop);
+    const res = await post(`Bearer ${SECRET}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { released: string[]; checked: number; tx_hash: string };
+    expect(body.released).toEqual(["1"]);
+    expect(body.checked).toBe(2);
+    expect(body.tx_hash).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(await balance(shop)).toBe(shopBefore + U(12.5));
+    const get = async (id: string) =>
+      (await client.callTool({ name: "get_payment", arguments: { payment_id: id } })).structuredContent as Record<string, string | null>;
+    expect((await get("1")).status).toBe("released");
+    expect((await get("2")).status).toBe("cancelled");
+    expect((await get("3")).status).toBe("held");
+    expect(runs.runs[0]).toMatchObject({ checked: 2, released: 1, error: null });
+
+    // Putaran berikutnya tidak mengirim transaksi apa pun kalau tidak ada yang waktunya.
+    const idle = (await (await post(`Bearer ${SECRET}`)).json()) as { released: string[]; tx_hash: string | null };
+    expect(idle).toMatchObject({ released: [], tx_hash: null });
+    // Kontrak sendiri juga menolak meneruskan sebelum waktunya, siapa pun yang memanggil.
+    const early = await pub
+      .simulateContract({ address: escrow, abi: escrowAbi, functionName: "release", args: [BigInt(3)], account: stranger })
+      .then(() => null, (e: unknown) => String(e));
+    expect(early).toContain("StillWaiting");
+
+    // Setelah 2 jam lewat, putaran penjadwal meneruskan pembayaran 3. Pemilik tidak bisa membatalkannya lagi.
+    await pub.request({ method: "evm_increaseTime" as never, params: [7201] as never });
+    await pub.request({ method: "evm_mine" as never, params: [] as never });
+    const later = (await (await post(`Bearer ${SECRET}`)).json()) as { released: string[] };
+    expect(later.released).toEqual(["3"]);
+    expect(await balance(shop)).toBe(shopBefore + U(15.5));
+    expect(await balance(escrow)).toBe(BigInt(0));
+    const late = await pub
+      .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(3)], account: owner })
+      .then(() => null, (e: unknown) => e);
+    expect(cancelRevertMessage(late)).toContain("sudah tidak ditahan");
     await client.close();
   });
 });

@@ -32,8 +32,8 @@ dan setiap pembayaran tetap ditahan selama masa tunggu.
 ## Masa tunggu
 
 Bagian "Masa tunggu" di `/app` menampilkan masa tunggu izin yang dipakai, contoh kapan uang sampai kalau agent membayar
-sekarang, dan semua uang yang sedang ditahan beserta sisa waktunya. Masa tunggu bisa diubah (1 jam, 6 jam, 24 jam,
-3 hari). Perubahan hanya berlaku untuk pembayaran berikutnya; yang sudah ditahan tetap memakai waktu lamanya, sama
+sekarang, dan semua uang yang sedang ditahan beserta sisa waktunya. Masa tunggu bisa diubah (1 menit untuk mencoba,
+1 jam, 6 jam, 24 jam, 3 hari, 7 hari). Perubahan hanya berlaku untuk pembayaran berikutnya; yang sudah ditahan tetap memakai waktu lamanya, sama
 seperti di kontrak (`releaseAt` dihitung saat `pay`).
 
 - Mode asli: `updateMandate` dengan batas lain tetap sama (satu konfirmasi MetaMask, gas testnet). Uang yang ditahan
@@ -51,6 +51,25 @@ membatalkan; hanya pemilik dompet yang bisa.
   dompet pemilik dan sisa batas izin bertambah lagi. Kontrak menolak kalau bukan pembayar (`NotOwner`), sudah tidak
   ditahan (`NotHeld`), atau masa tunggunya habis (`WaitingOver`); pesannya ditampilkan dalam bahasa Indonesia.
 - Mode contoh: `POST /api/demo/cancel` dengan token `stp_demo_…`, aturan sama seperti kontrak, tanpa uang sungguhan.
+
+## Penerusan otomatis
+
+Kalau pemilik tidak membatalkan, uang diteruskan sendiri ke penerima setelah masa tunggu habis. Bagian "Penerusan
+otomatis" di `/app` menampilkan alurnya, status penjadwal, dan pembayaran yang sudah diteruskan. Fungsi `release` dan
+`releaseMany` di kontrak boleh dipanggil siapa saja, tapi uangnya hanya bisa ke penerima yang dicatat saat `pay`, dan
+hanya setelah `releaseAt`.
+
+- Mode asli: Supabase `pg_cron` + `pg_net` memanggil `POST /api/release` tiap menit dengan header
+  `Authorization: Bearer <CRON_SECRET>`. Rute itu mencari pembayaran yang masa tunggunya habis lalu memanggil
+  `releaseMany` dengan dompet relayer (`RELAYER_PRIVATE_KEY`, perlu sedikit ETH Base Sepolia untuk gas). Setiap putaran
+  dicatat di tabel `stampudu.release_runs` dan putaran terakhir terlihat di `/api/status`.
+  Persiapan: jalankan migrasi `supabase/migrations/20261228000000_stampudu_release_scheduler.sql`, isi `CRON_SECRET`
+  (minimal 16 karakter) di env Vercel, dan simpan dua secret di Supabase Vault: `stampudu_release_url`
+  (`https://<domain>/api/release`) dan `stampudu_cron_secret` (isi sama dengan `CRON_SECRET`). Sambil menunggu
+  penjadwal, pemilik bisa menekan "Teruskan sekarang" di pembayaran yang masa tunggunya sudah habis (MetaMask memanggil
+  `release`).
+- Mode contoh: pembayaran yang masa tunggunya habis ditandai terkirim setiap kali data contoh dibaca. Pilih masa tunggu
+  1 menit untuk melihatnya.
 
 ## Server MCP untuk AI agent
 
