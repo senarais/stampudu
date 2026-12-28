@@ -75,6 +75,8 @@ contract StampuduEscrow is ReentrancyGuard {
     );
     event PaymentCancelled(uint256 indexed paymentId, address indexed payer, uint128 amount);
     event PaymentReleased(uint256 indexed paymentId, address indexed recipient, uint128 amount);
+    /// @notice releaseMany melewati pembayaran yang gagal diteruskan (misalnya penerima diblokir token) tanpa menggagalkan sisanya.
+    event ReleaseFailed(uint256 indexed paymentId);
 
     error ZeroAddress();
     error BadDelay();
@@ -89,6 +91,8 @@ contract StampuduEscrow is ReentrancyGuard {
     error NotHeld();
     error StillWaiting();
     error WaitingOver();
+    error BadRecipient();
+    error TransferAmountMismatch();
 
     constructor(IERC20 token_) {
         if (address(token_) == address(0)) revert ZeroAddress();
@@ -155,6 +159,8 @@ contract StampuduEscrow is ReentrancyGuard {
         if (!m.active) revert MandateInactive();
         if (block.timestamp >= m.expiresAt) revert MandateExpired();
         if (recipient == address(0)) revert ZeroAddress();
+        // Uang yang "dibayar" ke kontrak ini sendiri tidak akan pernah bisa keluar lagi.
+        if (recipient == address(this)) revert BadRecipient();
         if (amount == 0) revert ZeroAmount();
         if (amount > m.maxPerPayment) revert OverPerPaymentLimit();
         if (uint256(m.spent) + amount > m.totalLimit) revert OverTotalLimit();
@@ -173,7 +179,10 @@ contract StampuduEscrow is ReentrancyGuard {
             memo: memo
         });
 
+        // Kontrak hanya mencatat `amount`; kalau token memotong biaya saat transfer, kas kontrak akan kurang dari catatannya.
+        uint256 balanceBefore = token.balanceOf(address(this));
         token.safeTransferFrom(m.owner, address(this), amount);
+        if (token.balanceOf(address(this)) - balanceBefore != amount) revert TransferAmountMismatch();
         emit PaymentHeld(paymentId, mandateId, m.owner, recipient, amount, releaseAt, memo);
     }
 
@@ -202,12 +211,18 @@ contract StampuduEscrow is ReentrancyGuard {
     }
 
     /// @notice Versi banyak sekaligus untuk penjadwal. Yang belum waktunya atau sudah selesai dilewati.
+    /// @dev Satu pembayaran yang gagal diteruskan (penerima diblokir token, dsb.) tidak boleh menahan yang lain,
+    ///      jadi tiap pembayaran dicoba lewat panggilan terpisah dan kegagalannya dicatat sebagai ReleaseFailed.
     function releaseMany(uint256[] calldata paymentIds) external returns (uint256 released) {
         for (uint256 i; i < paymentIds.length; ++i) {
-            Payment storage p = payments[paymentIds[i]];
+            uint256 id = paymentIds[i];
+            Payment storage p = payments[id];
             if (p.status == Status.Held && block.timestamp >= p.releaseAt) {
-                release(paymentIds[i]);
-                ++released;
+                try this.release(id) {
+                    ++released;
+                } catch {
+                    emit ReleaseFailed(id);
+                }
             }
         }
     }

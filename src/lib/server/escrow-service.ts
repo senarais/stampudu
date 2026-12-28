@@ -62,6 +62,8 @@ const REVERT_TEXT: Record<string, string> = {
   OverTotalLimit: "The amount is above what is left of the total budget the owner set.",
   ZeroAmount: "The amount must be more than 0.",
   ZeroAddress: "The recipient address is not valid.",
+  BadRecipient: "The recipient address is not valid: it is the Stampudu escrow contract itself.",
+  TransferAmountMismatch: "The token moved a different amount than requested, so the payment was stopped.",
   ERC20InsufficientAllowance: "The owner has not approved enough USDC for Stampudu yet.",
   ERC20InsufficientBalance: "The owner's wallet does not have enough USDC.",
 };

@@ -10,6 +10,8 @@ const ID: [RegExp, string][] = [
   [/revoked this spending permission/i, "Izin bayar otomatis ini sudah dicabut."],
   [/not approved enough USDC/i, "USDC yang disetujui untuk Stampudu belum cukup."],
   [/does not have enough USDC/i, "Saldo USDC di dompet tidak cukup."],
+  [/escrow contract itself/i, "Alamat penerima tidak boleh alamat kontrak Stampudu sendiri."],
+  [/different amount than requested/i, "Token memindahkan jumlah yang berbeda dari permintaan, jadi pembayaran dihentikan."],
   [/recipient address is not valid/i, "Alamat penerima tidak valid."],
   [/not the operator/i, "Server Stampudu ini bukan operator di izin tersebut."],
   [/permission does not exist/i, "Izin dengan nomor itu tidak ada."],
