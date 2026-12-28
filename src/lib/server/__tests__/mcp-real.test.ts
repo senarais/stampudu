@@ -11,6 +11,7 @@ import { createPublicClient, createWalletClient, http, parseAbi, type Address, t
 import { foundry } from "viem/chains";
 import { escrowAbi } from "@/lib/escrow-abi";
 import { cancelRevertMessage } from "@/lib/cancel-errors";
+import { readPaymentHistory } from "@/lib/held-payments";
 import { tokenMessage } from "@/lib/agent-token";
 import { createEscrowService } from "@/lib/server/escrow-service";
 import { createMcpHandler } from "@/lib/server/mcp-handler";
@@ -292,5 +293,22 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
       .then(() => null, (e: unknown) => e);
     expect(cancelRevertMessage(late)).toContain("sudah tidak ditahan");
     await client.close();
+  });
+
+  it("riwayat (fitur 9): semua status, dengan waktu dan transaksi pembatalan atau penerusan", async () => {
+    const rows = await readPaymentHistory(pub, escrow, owner, BigInt(0));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    expect(byId.get("1")).toMatchObject({ status: "released", amount: U(12.5), note: "Sewa server" });
+    expect(byId.get("2")).toMatchObject({ status: "cancelled", amount: U(5), note: "Salah kirim" });
+    expect(byId.get("3")).toMatchObject({ status: "released", amount: U(3), note: "Belum waktunya" });
+    for (const r of rows) {
+      expect(r.payTx).toMatch(/^0x[0-9a-f]{64}$/);
+      expect(r.closeTx).toMatch(/^0x[0-9a-f]{64}$/);
+      expect(r.closedAt).toBeGreaterThanOrEqual(r.createdAt);
+    }
+    // Pembayaran 3 baru diteruskan setelah waktunya maju 2 jam, jadi waktu tutupnya sesudah batas tunggunya.
+    expect(byId.get("3")!.closedAt!).toBeGreaterThanOrEqual(byId.get("3")!.releaseAt);
+    // Dompet lain tidak punya riwayat.
+    expect(await readPaymentHistory(pub, escrow, stranger, BigInt(0))).toEqual([]);
   });
 });

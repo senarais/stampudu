@@ -109,6 +109,16 @@ tiap 4 detik; mode asli membaca event `PaymentHeld` dari kontrak di Base Sepolia
 `NEXT_PUBLIC_ESCROW_ADDRESS` kosong atau dompet belum terhubung, lonceng menjelaskannya. Notifikasi saat situs
 ditutup (push atau email) belum ada.
 
+## Riwayat pembayaran dan pembatalan
+
+Halaman `/app/riwayat` (tautannya ada di bagian Masa tunggu dan di lonceng notifikasi) menampilkan semua pembayaran agent,
+dikelompokkan per hari: yang masih ditahan, yang sudah diteruskan ke penerima, dan yang dibatalkan. Di atasnya ada ringkasan
+total per status. Daftarnya bisa disaring menurut status dan dicari (catatan atau alamat penerima). Tiap pembayaran
+menunjukkan jalannya: kapan dibayar agent, lalu kapan dibatalkan atau diteruskan; yang masih ditahan bisa langsung
+dibatalkan. Mode contoh membaca agent contoh; mode asli membaca event `PaymentHeld`, `PaymentCancelled` dan
+`PaymentReleased` dari kontrak di Base Sepolia (dengan tautan transaksi ke BaseScan), dan kalau `NEXT_PUBLIC_ESCROW_ADDRESS`
+kosong halaman ini menjelaskannya dan menawarkan mode contoh.
+
 ## Tes
 
 ```bash

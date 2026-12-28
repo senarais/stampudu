@@ -32,7 +32,8 @@ export const DEMO_LIMITS = {
   delaySeconds: 24 * 60 * 60,
 };
 
-type DemoState = { spent: bigint; payments: PaymentView[]; cancelledSamples: Set<string> };
+/** cancelledSamples: id contoh bawaan yang dibatalkan pemilik, dengan waktu batalnya. */
+type DemoState = { spent: bigint; payments: PaymentView[]; cancelledSamples: Map<string, number> };
 /**
  * Pembayaran contoh disimpan di memori server per token, hanya sebagai contoh. Bisa hilang kapan saja
  * (misalnya server Vercel tidur), dan tidak ada uang atau blockchain yang dipakai.
@@ -43,15 +44,21 @@ function demoState(token: string): DemoState {
   let s = demoStates.get(token);
   if (!s) {
     if (demoStates.size > 500) demoStates.clear();
-    s = { spent: BigInt(0), payments: [], cancelledSamples: new Set() };
+    s = { spent: BigInt(0), payments: [], cancelledSamples: new Map() };
     demoStates.set(token, s);
   }
   return s;
 }
 
-function sampleViews(now: number, cancelled: Set<string> = new Set()): PaymentView[] {
+/** Contoh bawaan yang sudah dibatalkan dianggap dibatalkan 15 menit setelah dibayar. */
+const SAMPLE_CANCEL_AFTER_MS = 15 * 60_000;
+
+function sampleViews(now: number, cancelled: Map<string, number> = new Map()): PaymentView[] {
   return demoPayments(now).map((p) => {
-    const status = cancelled.has(p.id) ? "cancelled" : p.status;
+    const cancelledAt = cancelled.get(p.id);
+    const status = cancelledAt !== undefined ? "cancelled" : p.status;
+    const closedAt =
+      cancelledAt ?? (p.status === "released" ? p.releaseAt : p.status === "cancelled" ? p.createdAt + SAMPLE_CANCEL_AFTER_MS : null);
     return {
     id: p.id,
     status,
@@ -61,6 +68,7 @@ function sampleViews(now: number, cancelled: Set<string> = new Set()): PaymentVi
     created_at: new Date(p.createdAt).toISOString(),
     release_at: new Date(p.releaseAt).toISOString(),
     cancellable_until: status === "held" && p.releaseAt > now ? new Date(p.releaseAt).toISOString() : null,
+    closed_at: closedAt === null ? null : new Date(closedAt).toISOString(),
     mode: "demo",
   };
   });
@@ -97,6 +105,7 @@ export function demoBackend(token: string, label = "Agent contoh", clock: () => 
         created_at: new Date(now).toISOString(),
         release_at: new Date(releaseAt).toISOString(),
         cancellable_until: new Date(releaseAt).toISOString(),
+        closed_at: null,
         mode: "demo",
       };
       state.payments.unshift(view);
@@ -130,6 +139,7 @@ function forwardDueDemo(state: DemoState, now: number) {
     if (p.status === "held" && Date.parse(p.release_at) <= now) {
       p.status = "released";
       p.cancellable_until = null;
+      p.closed_at = p.release_at;
     }
   }
 }
@@ -151,6 +161,7 @@ export function cancelDemoPayment(token: string, id: string, clock: () => number
     if (Date.parse(own.release_at) <= now) throw new CancelError("Masa tunggunya sudah habis, jadi pembayaran ini tidak bisa dibatalkan lagi.");
     own.status = "cancelled";
     own.cancellable_until = null;
+    own.closed_at = new Date(now).toISOString();
     state.spent -= decimalToUsdc(own.amount_usdc) ?? BigInt(0);
     if (state.spent < BigInt(0)) state.spent = BigInt(0);
     return own;
@@ -159,6 +170,6 @@ export function cancelDemoPayment(token: string, id: string, clock: () => number
   if (!sample) throw new CancelError("Pembayaran tidak ditemukan.");
   if (sample.status !== "held") throw new CancelError("Pembayaran ini sudah tidak ditahan, jadi tidak bisa dibatalkan.");
   if (Date.parse(sample.release_at) <= now) throw new CancelError("Masa tunggunya sudah habis, jadi pembayaran ini tidak bisa dibatalkan lagi.");
-  state.cancelledSamples.add(id);
-  return { ...sample, status: "cancelled", cancellable_until: null };
+  state.cancelledSamples.set(id, now);
+  return { ...sample, status: "cancelled", cancellable_until: null, closed_at: new Date(now).toISOString() };
 }

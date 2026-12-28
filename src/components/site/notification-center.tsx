@@ -367,9 +367,14 @@ function BellMenu({
           )}
           <div className="mt-3 space-y-2 border-t border-line px-1 pt-3">
             <BrowserToggle on={browserPref} />
-            <Link href="/app/bisa-dibatalkan" className="block text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)}>
-              Buka halaman semua yang bisa dibatalkan
-            </Link>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/app/bisa-dibatalkan" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)}>
+                Semua yang bisa dibatalkan
+              </Link>
+              <Link href="/app/riwayat" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)} data-testid="notice-history-link">
+                Riwayat
+              </Link>
+            </div>
           </div>
         </div>
       )}
