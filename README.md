@@ -98,6 +98,17 @@ Contoh untuk Claude Code:
 claude mcp add --transport http stampudu https://<domain>/api/mcp --header "Authorization: Bearer <token>"
 ```
 
+## Notifikasi pembayaran agent
+
+Di halaman aplikasi ada lonceng di kepala halaman. Setiap kali agent membayar, muncul pemberitahuan di pojok
+layar ("Agent membayar 8,00 USDC") dengan tombol ke halaman bisa dibatalkan, dan lonceng memberi angka merah
+untuk yang belum dibaca. Membuka lonceng menampilkan daftar pembayaran agent terbaru; yang masih ditahan bisa
+langsung dibatalkan dari situ. Bisa juga menyalakan notifikasi browser (izin dari browser), yang muncul selama
+tab Stampudu masih terbuka. Riwayat notifikasi disimpan di browser ini saja. Mode contoh membaca agent contoh
+tiap 4 detik; mode asli membaca event `PaymentHeld` dari kontrak di Base Sepolia tiap 15 detik, dan kalau
+`NEXT_PUBLIC_ESCROW_ADDRESS` kosong atau dompet belum terhubung, lonceng menjelaskannya. Notifikasi saat situs
+ditutup (push atau email) belum ada.
+
 ## Tes
 
 ```bash
