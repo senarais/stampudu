@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:contracts": "cd contracts && forge test -vv",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:mcp-lokal": "STAMPUDU_MCP_LOKAL=1 vitest run src/lib/server/__tests__/mcp-http-lokal.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
