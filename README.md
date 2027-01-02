@@ -16,10 +16,28 @@ Tanpa ENV apa pun, aplikasi otomatis jalan di **mode contoh** (data buatan, ada 
 Mode contoh juga bisa dibuka kapan saja lewat `?mode=contoh`, dan mode asli lewat `?mode=asli`.
 Daftar ENV ada di `.env.example`. Isinya disimpan di GitHub Secrets / Vercel, tidak pernah di-commit.
 
+## Server MCP untuk AI agent
+
+Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.
+Tool: `pay`, `list_payments`, `get_payment`, `get_spending_limit`. Setiap `pay` menahan USDC di kontrak selama masa
+tunggu izin, jadi pemilik dompet masih bisa membatalkannya.
+
+- Token `stp_demo_…` dibuat di halaman `/app` mode contoh. Datanya karangan, tanpa blockchain.
+- Token `stp_live_…` dibuat setelah pemilik dompet menandatangani pesan di MetaMask (tanpa transaksi, tanpa biaya).
+  Server hanya menyimpan sidik SHA-256 token di Supabase, tabel `stampudu.agent_tokens`
+  (`supabase/migrations/`). Schema `stampudu` perlu ditambahkan di Exposed schemas pada pengaturan API Supabase.
+- Operator di izin harus alamat dompet relayer server (`RELAYER_PRIVATE_KEY`). Alamatnya terlihat di `/api/status`.
+
+Contoh untuk Claude Code:
+
+```bash
+claude mcp add --transport http stampudu https://<domain>/api/mcp --header "Authorization: Bearer <token>"
+```
+
 ## Tes
 
 ```bash
-npm test                 # tes unit (vitest)
+npm test                 # tes unit (vitest); set ANVIL_BIN=path/ke/anvil untuk tes MCP di blockchain lokal
 npm run test:contracts   # tes smart contract (Foundry)
 npm run build && npm run test:e2e   # tes di browser (Playwright, desktop + HP)
 ```
