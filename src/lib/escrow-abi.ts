@@ -20,6 +20,7 @@ export const escrowAbi = parseAbi([
   "event MandateRevoked(uint256 indexed mandateId)",
   "event PaymentCancelled(uint256 indexed paymentId, address indexed payer, uint128 amount)",
   "event PaymentReleased(uint256 indexed paymentId, address indexed recipient, uint128 amount)",
+  "event ReleaseFailed(uint256 indexed paymentId)",
   "event PaymentHeld(uint256 indexed paymentId, uint256 indexed mandateId, address indexed payer, address recipient, uint128 amount, uint64 releaseAt, bytes32 memo)",
   "error ZeroAddress()",
   "error BadDelay()",
@@ -34,6 +35,8 @@ export const escrowAbi = parseAbi([
   "error NotHeld()",
   "error StillWaiting()",
   "error WaitingOver()",
+  "error BadRecipient()",
+  "error TransferAmountMismatch()",
   "error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
   "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
 ]);

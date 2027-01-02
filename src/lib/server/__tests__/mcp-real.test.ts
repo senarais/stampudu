@@ -134,6 +134,14 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     await client.close();
   });
 
+  it("agent tidak bisa membayar ke alamat kontrak escrow sendiri (cek keamanan)", async () => {
+    const client = await connect(handle(), liveToken);
+    const res = await client.callTool({ name: "pay", arguments: { recipient: escrow, amount_usdc: "1" } });
+    expect(res.isError).toBe(true);
+    expect(textOf(res)).toContain("escrow contract itself");
+    await client.close();
+  });
+
   it("token yang dicabut atau asal-asalan ditolak", async () => {
     const revoked = newLiveToken();
     await store.insert({ tokenHash: hashToken(revoked), mandateId: "1", owner: owner.toLowerCase(), label: "x", createdAt: "", revokedAt: new Date().toISOString() });
