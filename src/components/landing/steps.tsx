@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, CornerDownLeft } from "lucide-react";
+import { CornerDownLeft } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sky } from "@/components/landing/sky";
+import { BrandLogo } from "@/components/site/brand-logo";
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
@@ -24,7 +25,7 @@ const STEPS: { title: string; body: string; p: number; art: ReactNode }[] = [
         <Row k="Total" v="200.00 USDC" />
         <Row k="Waiting period" v="24 hours" />
         <p className="mt-2 flex items-center gap-2 border-t border-white/10 pb-1 pt-4 text-[14px] text-[#b4b4c2]">
-          <Check size={16} className="text-[#9cb4e8]" /> Signed in MetaMask
+          <BrandLogo name="metamask" size={16} decorative /> Signed in MetaMask
         </p>
       </div>
     ),

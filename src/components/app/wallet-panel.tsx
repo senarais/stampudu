@@ -7,6 +7,7 @@ import { baseSepolia } from "wagmi/chains";
 import { Button } from "@/components/ui/button";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { NetworkChip } from "@/components/site/network-chip";
+import { BrandLogo } from "@/components/site/brand-logo";
 import { useMode } from "@/lib/mode";
 import { useDemoWallet } from "@/lib/demo-wallet";
 import { readConfig } from "@/lib/config";
@@ -81,7 +82,7 @@ function RealWallet() {
         error={error ? friendlyError(error) : null}
         action={
           <Button onClick={() => connect({ connector: metaMask, chainId: baseSepolia.id })} disabled={isPending} data-testid="connect-button">
-            <Wallet size={16} /> {isPending ? "Waiting for MetaMask…" : "Connect MetaMask"}
+            <BrandLogo name="metamask" size={18} decorative /> {isPending ? "Waiting for MetaMask…" : "Connect MetaMask"}
           </Button>
         }
       />
@@ -94,6 +95,7 @@ function RealWallet() {
       balance={wrongNetwork ? undefined : balance.data}
       balanceError={!wrongNetwork && balance.isError}
       label="MetaMask"
+      logo="metamask"
       onDisconnect={() => disconnect()}
       warning={
         wrongNetwork ? (
@@ -153,7 +155,7 @@ function NoWalletCard() {
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <a className="inline-flex h-10 items-center rounded-[var(--radius-btn)] border border-line px-4 font-medium hover:border-ink-soft" href="https://metamask.io/download/" target="_blank" rel="noreferrer">
-          Official MetaMask site
+          <BrandLogo name="metamask" size={18} decorative className="mr-2" /> Official MetaMask site
         </a>
         <Button variant="secondary" onClick={() => setMode("demo")}>Use demo mode</Button>
       </div>
@@ -175,6 +177,7 @@ function ConnectedCard({
   balance,
   balanceError,
   label,
+  logo,
   onDisconnect,
   warning,
 }: {
@@ -182,6 +185,7 @@ function ConnectedCard({
   balance?: bigint;
   balanceError?: boolean;
   label: string;
+  logo?: "metamask";
   onDisconnect: () => void;
   warning?: React.ReactNode;
 }) {
@@ -197,7 +201,8 @@ function ConnectedCard({
       <div className="flex flex-col gap-6 md:flex-row md:items-center" data-testid="wallet-connected">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm text-ink-soft">
-            <span className="size-2 rounded-full bg-green" /> {label} connected
+            <span className="size-2 rounded-full bg-green" />
+            {logo && <BrandLogo name={logo} size={16} decorative />} {label} connected
           </p>
           <p className="mt-2 flex items-center gap-2">
             <span className="font-mono text-lg" title={address} data-testid="wallet-address">{shortAddress(address)}</span>
