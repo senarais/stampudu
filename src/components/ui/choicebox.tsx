@@ -1,6 +1,6 @@
-// Diambil dari Kibo UI "Choicebox" (MIT, shadcnblocks): https://www.kibo-ui.com/components/choicebox
-// Sumber: https://github.com/haydenbleasel/kibo/blob/main/packages/choicebox/index.tsx
-// Perubahan: komponen shadcn RadioGroup dan Field diganti Radix Radio Group langsung, warna ikut palet Stampudu.
+// Taken from Kibo UI "Choicebox" (MIT, shadcnblocks): https://www.kibo-ui.com/components/choicebox
+// Source: https://github.com/haydenbleasel/kibo/blob/main/packages/choicebox/index.tsx
+// Changes: the shadcn RadioGroup and Field components are replaced with Radix Radio Group directly, colors follow the Stampudu palette.
 "use client";
 
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -14,11 +14,11 @@ export const Choicebox = ({ className, ...props }: ChoiceboxProps) => (
 );
 
 export type ChoiceboxItemProps = ComponentProps<typeof RadioGroup.Item> & {
-  /** Kelas tambahan untuk lingkaran penanda, misalnya untuk menyembunyikannya di layar sempit. */
+  /** Extra classes for the indicator circle, for example to hide it on narrow screens. */
   indicatorClassName?: string;
 };
 
-/** Satu pilihan berbentuk kartu. Seluruh kartu bisa diklik, lingkaran di kanan menandai yang terpilih. */
+/** One card-shaped option. The whole card is clickable, and the circle on the right marks the chosen one. */
 export const ChoiceboxItem = ({ className, children, indicatorClassName, ...props }: ChoiceboxItemProps) => (
   <RadioGroup.Item
     className={cn(

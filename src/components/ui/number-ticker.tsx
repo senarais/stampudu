@@ -1,7 +1,7 @@
-// Diambil dari Magic UI "Number Ticker" (MIT): https://magicui.design/docs/components/number-ticker
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/number-ticker.tsx
-// Perubahan: pegas dibuat berhenti lebih dekat ke target, dan angka akhirnya ditulis persis (sebelumnya bisa
-// berhenti 0,01 di bawah target, misalnya 38,69 untuk 38,70).
+// Taken from Magic UI "Number Ticker" (MIT): https://magicui.design/docs/components/number-ticker
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/number-ticker.tsx
+// Changes: the spring stops closer to the target, and the final number is written exactly (before, it could
+// stop 0.01 under the target, for example 38.69 for 38.70).
 "use client"
 
 import { useEffect, useRef, type ComponentPropsWithoutRef } from "react"
@@ -23,7 +23,7 @@ interface NumberTickerProps extends ComponentPropsWithoutRef<"span"> {
 }
 
 function formatNumber(value: number, decimalPlaces: number) {
-  return Intl.NumberFormat("id-ID", {
+  return Intl.NumberFormat("en-US", {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
   }).format(Number(value.toFixed(decimalPlaces)))
@@ -44,7 +44,7 @@ export function NumberTicker({
   const springValue = useSpring(motionValue, {
     damping: 60,
     stiffness: 100,
-    // Bawaan motion berhenti saat jaraknya < 0,01, jadi angka 2 desimal bisa tertahan satu angka di bawah target.
+    // motion's default stops when the gap is < 0.01, so a 2-decimal number can stay one digit under the target.
     restDelta: 10 ** -(decimalPlaces + 2),
   })
   const isInView = useInView(ref, { once: true, margin: "0px" })
@@ -68,8 +68,8 @@ export function NumberTicker({
   useEffect(() => {
     const offChange = springValue.on("change", (latest) => {
       if (ref.current) {
-        // Pegas bisa berhenti sedikit sebelum target (mis. 22,69 untuk 22,70). Begitu jaraknya
-        // tinggal kurang dari satu angka terakhir, tulis targetnya persis.
+        // The spring can stop just before the target (e.g. 22.69 for 22.70). Once the gap
+        // is less than one last digit, write the target exactly.
         const target = motionValue.get()
         const close = Math.abs(target - latest) < 1.5 * 10 ** -decimalPlaces
         ref.current.textContent = formatNumber(close ? target : latest, decimalPlaces)

@@ -4,12 +4,12 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 
 const shots = process.env.SCREENSHOT_DIR;
 
-test.describe("fitur 2: pembayaran oleh AI agent lewat MCP", () => {
-  test("mode contoh: buat token, salin konfigurasi, agent bayar, uang ditahan", async ({ page }, info) => {
-    await page.goto("/app?mode=contoh");
+test.describe("feature 2: payments by an AI agent through MCP", () => {
+  test("demo mode: create a token, copy the config, the agent pays, the money is held", async ({ page }, info) => {
+    await page.goto("/app?mode=demo");
     const panel = page.getByTestId("agent-panel");
-    await expect(panel.getByRole("heading", { name: "Hubungkan AI agent lewat MCP" })).toBeVisible();
-    // Sejak fitur 3, token agent selalu terikat ke izin bayar otomatis.
+    await expect(panel.getByRole("heading", { name: "Connect an AI agent through MCP" })).toBeVisible();
+    // Since feature 3, an agent token is always tied to an automatic payment mandate.
     await expect(panel.getByTestId("agent-needs-mandate")).toBeVisible();
     await page.getByTestId("connect-button").click();
     await page.getByTestId("mandate-submit").click();
@@ -21,60 +21,60 @@ test.describe("fitur 2: pembayaran oleh AI agent lewat MCP", () => {
 
     const list = page.getByTestId("agent-payments");
     await expect(list.getByTestId("stamp")).toHaveCount(4);
-    if (shots) await page.screenshot({ path: `${shots}/app-contoh-token-${info.project.name}.png`, fullPage: true });
+    if (shots) await page.screenshot({ path: `${shots}/app-demo-token-${info.project.name}.png`, fullPage: true });
 
     await page.getByTestId("agent-pay").click();
-    await expect(page.getByText(/dibayar otomatis tanpa persetujuan: 4\.20 USDC ditahan sampai/)).toBeVisible();
+    await expect(page.getByText(/paid automatically, no approval needed: 4\.20 USDC held until/)).toBeVisible();
     await expect(list.getByTestId("stamp")).toHaveCount(5);
     await expect(list.getByTestId("stamp").first()).toHaveAttribute("data-status", "held");
-    await expect(list.getByTestId("stamp").first()).toContainText("Langganan API data");
-    await expect(list.getByTestId("stamp").first().getByTestId("countdown")).toContainText("23 jam");
+    await expect(list.getByTestId("stamp").first()).toContainText("Data API subscription");
+    await expect(list.getByTestId("stamp").first().getByTestId("countdown")).toContainText("23 h");
 
     await page.getByLabel("USDC").fill("75");
     await page.getByTestId("agent-pay").click();
-    await expect(page.getByText("ditolak: Nominalnya melebihi batas per pembayaran yang kamu atur.")).toBeVisible();
+    await expect(page.getByText("refused: The amount is above the per-payment limit you set.")).toBeVisible();
     await expect(list.getByTestId("stamp")).toHaveCount(5);
-    if (shots) await page.screenshot({ path: `${shots}/app-contoh-agent-bayar-${info.project.name}.png`, fullPage: true });
+    if (shots) await page.screenshot({ path: `${shots}/app-demo-agent-pays-${info.project.name}.png`, fullPage: true });
 
-    // Token tetap ada setelah halaman dimuat ulang
+    // The token is still there after a reload
     await page.reload();
     await expect(page.getByTestId("agent-token")).toContainText("stp_demo_");
   });
 
-  test("mode asli tanpa key server: tidak crash, menyebut pengaturan yang kosong", async ({ page }, info) => {
-    await page.goto("/app?mode=asli");
+  test("live mode without server keys: no crash, names the empty settings", async ({ page }, info) => {
+    await page.goto("/app?mode=live");
     const box = page.getByTestId("server-not-ready");
     await expect(box).toBeVisible();
     await expect(box).toContainText("RELAYER_PRIVATE_KEY");
     await expect(box).toContainText("NEXT_PUBLIC_ESCROW_ADDRESS");
-    if (shots) await page.screenshot({ path: `${shots}/app-asli-server-belum-siap-${info.project.name}.png`, fullPage: true });
-    await box.getByRole("button", { name: "Coba di mode contoh" }).click();
-    await expect(page.getByTestId("mode-banner")).toContainText("Mode contoh");
+    if (shots) await page.screenshot({ path: `${shots}/app-live-server-not-ready-${info.project.name}.png`, fullPage: true });
+    await box.getByRole("button", { name: "Try it in demo mode" }).click();
+    await expect(page.getByTestId("mode-banner")).toContainText("Demo mode");
     await expect(page.getByTestId("agent-needs-mandate")).toBeVisible();
   });
 });
 
-test.describe("server MCP lewat HTTP sungguhan", () => {
-  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "cukup sekali"));
+test.describe("MCP server over real HTTP", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "once is enough"));
 
-  test("klien MCP resmi menyambung ke /api/mcp dengan token contoh dan membayar", async ({ baseURL }) => {
+  test("the official MCP client connects to /api/mcp with a demo token and pays", async ({ baseURL }) => {
     const transport = new StreamableHTTPClientTransport(new URL(`${baseURL}/api/mcp`), {
       requestInit: { headers: { Authorization: "Bearer stp_demo_e2e_http_01" } },
     });
-    const client = new Client({ name: "tes-e2e", version: "1.0.0" });
+    const client = new Client({ name: "e2e-test", version: "1.0.0" });
     await client.connect(transport);
     const tools = await client.listTools();
     expect(tools.tools.map((t) => t.name).sort()).toEqual(["get_payment", "get_spending_limit", "list_payments", "pay"]);
     const res = await client.callTool({
       name: "pay",
-      arguments: { recipient: "0x5ea7000000000000000000000000000000000e05", amount_usdc: "1.5", note: "tes http" },
+      arguments: { recipient: "0x5ea7000000000000000000000000000000000e05", amount_usdc: "1.5", note: "http test" },
     });
     expect(res.isError).toBeFalsy();
     expect((res.structuredContent as { status: string }).status).toBe("held");
     await client.close();
   });
 
-  test("tanpa token ditolak, token asli tanpa key server dijawab 503", async ({ request }) => {
+  test("no token is refused, a live token without server keys gets 503", async ({ request }) => {
     const body = { jsonrpc: "2.0", id: 1, method: "tools/list" };
     const headers = { Accept: "application/json, text/event-stream" };
     expect((await request.post("/api/mcp", { data: body, headers })).status()).toBe(401);

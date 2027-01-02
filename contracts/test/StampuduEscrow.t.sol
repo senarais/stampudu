@@ -33,7 +33,7 @@ contract StampuduEscrowTest is Test {
         id = escrow.pay(mandateId, shop, amount, bytes32("order-1"));
     }
 
-    // alur ditahan lalu dibatalkan
+    // flow: held, then cancelled
     function test_cancelReturnsMoneyToOwner() public {
         uint256 id = _pay(30 * USD);
         assertEq(usdc.balanceOf(address(escrow)), 30 * USD);
@@ -46,10 +46,10 @@ contract StampuduEscrowTest is Test {
         assertEq(usdc.balanceOf(owner), 1_000 * USD);
         assertEq(usdc.balanceOf(shop), 0);
         assertEq(uint8(escrow.getPayment(id).status), uint8(StampuduEscrow.Status.Cancelled));
-        assertEq(escrow.remaining(mandateId), 200 * USD, "budget dikembalikan");
+        assertEq(escrow.remaining(mandateId), 200 * USD, "budget restored");
     }
 
-    // alur didiamkan lalu diteruskan
+    // flow: left alone, then released
     function test_releaseAfterWaitingPeriod() public {
         uint256 id = _pay(30 * USD);
         vm.warp(block.timestamp + DAY);

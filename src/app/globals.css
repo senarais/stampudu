@@ -52,13 +52,13 @@
   --animate-rippling: rippling var(--duration) ease-out;
 }
 
-/* Untuk Ripple Button (Magic UI). */
+/* For Ripple Button (Magic UI). */
 @keyframes rippling {
   0% { opacity: 1; }
   100% { transform: scale(2); opacity: 0; }
 }
 
-/* Untuk Shine Border (Magic UI). */
+/* For Shine Border (Magic UI). */
 @keyframes shine {
   0% { background-position: 0% 0%; }
   50% { background-position: 100% 100%; }
@@ -80,7 +80,7 @@ body {
   font-variation-settings: "wdth" 115;
 }
 
-/* Tepi bergerigi perangko: lubang kecil berwarna latar di sepanjang keempat tepi. */
+/* The stamp's perforated edge: small background-colored holes along all four edges. */
 .stamp-edge {
   --behind: var(--paper);
   --dot: radial-gradient(circle, var(--behind) 4.5px, transparent 5px);

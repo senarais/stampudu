@@ -31,7 +31,7 @@ import { formatUsdc, shortAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useStored } from "@/lib/local-store";
 import { fromStored, parseDemoLimits, sameLimits } from "@/lib/mandate";
-import { agentErrorToIndonesian } from "@/lib/agent-errors";
+import { agentErrorToPlain } from "@/lib/agent-errors";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { DEMO_AGENT_KEY, DEMO_MANDATE_KEY, REAL_MANDATE_KEY } from "@/components/app/mandate-panel";
 import type { PaymentView } from "@/lib/server/types";
@@ -40,7 +40,7 @@ const DEMO_RECIPIENT = "0x5ea7000000000000000000000000000000000e05";
 
 type AgentToken = { token: string; label: string };
 
-/** Bagian "Hubungkan AI agent": buat token agent, salin konfigurasi MCP, lalu coba bayar seperti agent. */
+/** The "Connect an AI agent" section: create an agent token, copy the MCP config, then try paying like an agent. */
 export function AgentPanel() {
   const { mode, ready } = useMode();
   if (!ready) return <Shell className="h-64 animate-pulse" />;
@@ -71,40 +71,40 @@ function Heading({ demo }: { demo: boolean }) {
   return (
     <div className="max-w-2xl">
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
-        <Bot size={16} /> Untuk AI agent
+        <Bot size={16} /> For AI agents
       </p>
       <h2 className="mt-1 font-wide text-2xl font-bold">
-        Hubungkan AI agent lewat MCP
+        Connect an AI agent through MCP
       </h2>
       <p className="mt-2 text-ink-soft">
-        Agent menyambung ke server MCP Stampudu dengan token agent, bukan API
-        key dompet. Setiap kali agent membayar, uangnya ditahan dulu dan kamu
-        masih bisa membatalkannya.
+        The agent connects to the Stampudu MCP server with an agent token, not a
+        wallet API key. Every time the agent pays, the money is held first and
+        you can still cancel it.
         {demo &&
-          " Di mode contoh semuanya data karangan, tidak ada uang atau blockchain yang dipakai."}
+          " In demo mode everything is made-up data, and no money or blockchain is used."}
       </p>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ mode contoh
+// ------------------------------------------------------------------ demo mode
 
 function DemoAgent() {
   const [raw, setRaw] = useStored(DEMO_AGENT_KEY);
   const [mandateRaw] = useStored(DEMO_MANDATE_KEY);
-  const [label, setLabel] = useState("Agen Riset");
+  const [label, setLabel] = useState("Research agent");
   const mandate = fromStored(mandateRaw);
 
   let agent: AgentToken | null = null;
   try {
     const saved = raw ? (JSON.parse(raw) as AgentToken) : null;
-    // Token yang dibuat untuk batas izin lain tidak dipakai lagi.
+    // A token made for other mandate limits is not used again.
     if (saved?.token && mandate && sameLimits(parseDemoLimits(saved.token), mandate)) agent = saved;
   } catch {}
 
   const create = () => {
     if (!mandate) return;
-    const clean = cleanLabel(label) ?? "Agen contoh";
+    const clean = cleanLabel(label) ?? "Demo agent";
     setRaw(JSON.stringify({ token: newDemoToken(mandate), label: clean }));
   };
 
@@ -115,16 +115,16 @@ function DemoAgent() {
       <Heading demo />
       {!mandate ? (
         <p className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="agent-needs-mandate">
-          Aktifkan izin bayar otomatis di atas dulu. Token agent selalu terikat ke satu izin, jadi agent tidak bisa membayar
-          di luar batasnya.
+          Turn on an automatic payment mandate above first. An agent token is always tied to one mandate, so the agent
+          can't pay outside its limits.
         </p>
       ) : !agent ? (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <Field label="Nama agent" htmlFor="agent-label">
+          <Field label="Agent name" htmlFor="agent-label">
             <input id="agent-label" className={inputClass} value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} />
           </Field>
           <Button onClick={create} data-testid="create-token">
-            <KeyRound size={16} /> Buat token untuk izin #{mandate.id}
+            <KeyRound size={16} /> Create token for mandate #{mandate.id}
           </Button>
         </div>
       ) : (
@@ -137,7 +137,7 @@ function DemoAgent() {
   );
 }
 
-// ------------------------------------------------------------------ mode asli
+// ------------------------------------------------------------------ live mode
 
 type ServerStatus = {
   ready: boolean;
@@ -155,7 +155,7 @@ function RealAgent() {
   useEffect(() => {
     if (chosenMandate) setMandateId(chosenMandate);
   }, [chosenMandate]);
-  const [label, setLabel] = useState("Agen Riset");
+  const [label, setLabel] = useState("Research agent");
   const [agent, setAgent] = useState<AgentToken | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,12 +170,12 @@ function RealAgent() {
   const create = async () => {
     setError(null);
     const clean = cleanLabel(label);
-    if (!address) return setError("Hubungkan MetaMask dulu di bagian atas.");
+    if (!address) return setError("Connect MetaMask at the top first.");
     if (!/^[1-9]\d{0,20}$/.test(mandateId.trim()))
-      return setError("Isi nomor izin dengan angka, misalnya 1.");
+      return setError("Enter the mandate number as a number, for example 1.");
     if (!clean)
       return setError(
-        "Nama agent hanya boleh huruf, angka, spasi, titik dan strip.",
+        "The agent name may only have letters, numbers, spaces, dots and dashes.",
       );
     const issuedAt = new Date().toISOString();
     const message = tokenMessage({
@@ -189,7 +189,7 @@ function RealAgent() {
       signature = await signMessageAsync({ message });
     } catch {
       return setError(
-        "Tanda tangan ditolak di MetaMask. Tidak ada yang berubah.",
+        "The signature was rejected in MetaMask. Nothing changed.",
       );
     }
     setBusy(true);
@@ -207,7 +207,7 @@ function RealAgent() {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok)
-        return setError(j.message ?? "Token belum bisa dibuat. Coba lagi.");
+        return setError(j.message ?? "The token couldn't be created. Try again.");
       setAgent({ token: j.token, label: clean });
     } finally {
       setBusy(false);
@@ -224,20 +224,20 @@ function RealAgent() {
           className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4"
           data-testid="server-not-ready"
         >
-          <p className="font-medium">Server MCP mode asli belum disiapkan.</p>
+          <p className="font-medium">The live-mode MCP server is not set up yet.</p>
           <p className="mt-1 text-sm text-ink-soft">
-            Pengaturan server yang masih kosong:{" "}
+            Server settings still empty:{" "}
             {server.missing.length
               ? server.missing.join(", ")
-              : "tidak terbaca"}
-            . Sambil menunggu, semua langkah bisa dicoba di mode contoh.
+              : "unreadable"}
+            . Meanwhile, every step can be tried in demo mode.
           </p>
           <Button
             variant="secondary"
             className="mt-4"
             onClick={() => setMode("demo")}
           >
-            Coba di mode contoh
+            Try it in demo mode
           </Button>
         </div>
       </Shell>
@@ -255,7 +255,7 @@ function RealAgent() {
       ) : (
         <>
           <div className="mt-6 grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
-            <Field label="Nomor izin" htmlFor="mandate-id">
+            <Field label="Mandate number" htmlFor="mandate-id">
               <input
                 id="mandate-id"
                 inputMode="numeric"
@@ -265,7 +265,7 @@ function RealAgent() {
                 onChange={(e) => setMandateId(e.target.value)}
               />
             </Field>
-            <Field label="Nama agent" htmlFor="agent-label">
+            <Field label="Agent name" htmlFor="agent-label">
               <input
                 id="agent-label"
                 className={inputClass}
@@ -281,19 +281,19 @@ function RealAgent() {
             >
               <PenLine size={16} />{" "}
               {isPending
-                ? "Menunggu MetaMask…"
+                ? "Waiting for MetaMask…"
                 : busy
-                  ? "Membuat token…"
-                  : "Tanda tangani di MetaMask"}
+                  ? "Creating token…"
+                  : "Sign in MetaMask"}
             </Button>
           </div>
           <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-soft">
             <ShieldCheck size={16} className="mt-px shrink-0 text-green" />
-            MetaMask hanya meminta tanda tangan pesan untuk membuktikan
-            dompetmu. Tidak ada transaksi, tidak ada biaya, dan private key
-            tetap di MetaMask.
+            MetaMask only asks you to sign a message to prove the wallet is
+            yours. There is no transaction and no fee, and your private key
+            stays in MetaMask.
             {server.operator &&
-              ` Izin harus memberi akses ke operator Stampudu ${shortAddress(server.operator)}.`}
+              ` The mandate must give access to the Stampudu operator ${shortAddress(server.operator)}.`}
           </p>
           {error && (
             <p className="mt-3 text-sm text-red" role="alert">
@@ -306,7 +306,7 @@ function RealAgent() {
   );
 }
 
-// ------------------------------------------------------------------ bersama
+// ------------------------------------------------------------------ shared
 
 const inputClass =
   "h-10 w-full rounded-[var(--radius-btn)] border border-line bg-surface px-3 text-ink placeholder:text-ink-soft/60 focus-visible:outline-2 focus-visible:outline-blue";
@@ -350,12 +350,12 @@ function TokenBox({
   return (
     <div className="mt-6" data-testid="token-box">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="font-medium">Token untuk {agent.label}</span>
+        <span className="font-medium">Token for {agent.label}</span>
         <span className="font-mono text-ink-soft" data-testid="agent-token">
           {agent.token.slice(0, 14)}…
         </span>
         <span className="text-ink-soft">
-          Alamat MCP: <span className="font-mono">{mcpUrl(origin)}</span>
+          MCP URL: <span className="font-mono">{mcpUrl(origin)}</span>
         </span>
         {onReset && (
           <Button
@@ -364,7 +364,7 @@ function TokenBox({
             className="ml-auto"
             onClick={onReset}
           >
-            Buat ulang
+            Create again
           </Button>
         )}
       </div>
@@ -392,8 +392,8 @@ function TokenBox({
       </Snippet>
       <p className="mt-2 text-[13px] text-ink-soft">
         {demo
-          ? "Token contoh hanya bisa memakai data karangan. Aman dibagikan."
-          : "Simpan token ini sekarang: Stampudu hanya menyimpan sidiknya dan tidak bisa menunjukkannya lagi. Siapa pun yang memegang token bisa membayar sampai batas izinmu."}
+          ? "A demo token can only use made-up data. It's safe to share."
+          : "Save this token now: Stampudu keeps only its fingerprint and can't show it again. Anyone holding the token can pay up to your mandate's limits."}
       </p>
     </div>
   );
@@ -413,7 +413,7 @@ function Playground({
   const now = useNow();
   const [recipient, setRecipient] = useState(defaultRecipient);
   const [amount, setAmount] = useState("4.20");
-  const [note, setNote] = useState("Langganan API data");
+  const [note, setNote] = useState("Data API subscription");
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LogLine[]>([]);
   const [payments, setPayments] = useState<PaymentView[]>([]);
@@ -442,7 +442,7 @@ function Playground({
     void refresh();
   }, [refresh]);
 
-  // Pembatalan bisa datang dari bagian lain halaman (Masa tunggu), jadi muat ulang setiap ada perubahan.
+  // A cancel can come from another part of the page (Waiting period), so reload on every change.
   useEffect(() => {
     const on = () => void refresh();
     window.addEventListener(PAYMENTS_CHANGED, on);
@@ -454,10 +454,10 @@ function Playground({
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^0x[0-9a-fA-F]{40}$/.test(recipient.trim()))
-      return push("err", "Alamat penerima harus 0x diikuti 40 karakter.");
+      return push("err", "The recipient address must be 0x followed by 40 characters.");
     const amt = amount.trim().replace(",", ".");
     if (!decimalToUsdc(amt))
-      return push("err", "Nominal harus angka, misalnya 4.20");
+      return push("err", "The amount must be a number, for example 4.20");
     setBusy(true);
     push(
       "out",
@@ -470,11 +470,11 @@ function Playground({
     });
     if (r.ok) {
       const p = r.data as unknown as PaymentView;
-      push("in", `← dibayar otomatis tanpa persetujuan: ${p.amount_usdc} USDC ditahan sampai ${new Date(p.release_at).toLocaleString("id-ID")}`);
+      push("in", `← paid automatically, no approval needed: ${p.amount_usdc} USDC held until ${new Date(p.release_at).toLocaleString("en-US")}`);
       await refresh();
       announcePaymentsChanged();
     } else {
-      push("err", `← ditolak: ${agentErrorToIndonesian(r.text)}`);
+      push("err", `← refused: ${agentErrorToPlain(r.text)}`);
     }
     setBusy(false);
   };
@@ -483,24 +483,24 @@ function Playground({
     <div className="mt-8">
       <div>
         <h3 className="font-wide text-lg font-bold">
-          Coba bayar sebagai agent
+          Try paying as the agent
         </h3>
         <p className="mt-1 text-sm text-ink-soft">
-          Tombol ini mengirim permintaan yang sama persis dengan AI agent ke
-          server MCP. Pembayarannya langsung jalan tanpa menunggu persetujuanmu, selama masih di dalam batas izin.
+          This button sends the exact same request an AI agent sends to the
+          MCP server. The payment goes through right away without waiting for your approval, as long as it is within the mandate's limits.
           {!demo &&
-            " Di mode asli, USDC test di dompetmu benar-benar ditahan di kontrak."}
+            " In live mode, the test USDC in your wallet is really held in the contract."}
         </p>
         {limit && (
           <p className="mt-3 inline-flex flex-wrap items-baseline gap-x-2 rounded-[var(--radius-btn)] bg-blue-soft px-3 py-2 text-sm" data-testid="budget-left">
-            <span className="text-ink-soft">Sisa batas izin</span>
+            <span className="text-ink-soft">Mandate limit left</span>
             <NumberTicker value={limit.remaining} decimalPlaces={2} className="font-wide text-lg font-bold text-ink" />
-            <span className="text-ink-soft">USDC · maks {Number(limit.perPayment).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per bayar</span>
+            <span className="text-ink-soft">USDC · max {Number(limit.perPayment).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per payment</span>
           </p>
         )}
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <form className="grid content-start gap-3" onSubmit={pay}>
-            <Field label="Alamat penerima" htmlFor="pay-recipient">
+            <Field label="Recipient address" htmlFor="pay-recipient">
               <input
                 id="pay-recipient"
                 className={cn(inputClass, "font-mono text-sm")}
@@ -519,7 +519,7 @@ function Playground({
                   onChange={(e) => setAmount(e.target.value)}
                 />
               </Field>
-              <Field label="Catatan" htmlFor="pay-note">
+              <Field label="Note" htmlFor="pay-note">
                 <input
                   id="pay-note"
                   className={inputClass}
@@ -530,17 +530,17 @@ function Playground({
               </Field>
             </div>
             <Button type="submit" disabled={busy} data-testid="agent-pay">
-              <Send size={16} /> {busy ? "Mengirim…" : "Kirim lewat MCP"}
+              <Send size={16} /> {busy ? "Sending…" : "Send through MCP"}
             </Button>
           </form>
           <Terminal
             sequence={false}
-            title="log MCP"
+            title="MCP log"
             className="h-auto lg:min-h-full"
           >
             {log.length === 0 ? (
               <AnimatedSpan className="text-ink-soft">
-                Belum ada permintaan. Isi form lalu kirim.
+                No requests yet. Fill in the form and send.
               </AnimatedSpan>
             ) : (
               log.map((l) => (
@@ -561,24 +561,24 @@ function Playground({
         </div>
       </div>
       <div className="mt-8">
-        <h3 className="font-wide text-lg font-bold">Pembayaran dari agent</h3>
+        <h3 className="font-wide text-lg font-bold">Payments from the agent</h3>
         <p className="mt-1 text-sm text-ink-soft">
-          Diambil lewat tool list_payments. Selama masa tunggu, kamu bisa
-          membatalkannya dan uangnya kembali ke dompetmu. Agent tidak punya
-          tool untuk membatalkan.
+          Read through the list_payments tool. During the waiting period you can
+          cancel one and the money goes back to your wallet. The agent has no
+          tool to cancel.
         </p>
         <div
           className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           data-testid="agent-payments"
         >
           {payments.length === 0 && (
-            <p className="text-sm text-ink-soft">Belum ada pembayaran.</p>
+            <p className="text-sm text-ink-soft">No payments yet.</p>
           )}
           {payments.map((p) => (
             <Stamp
               key={p.id}
               amount={decimalToUsdc(p.amount_usdc) ?? BigInt(0)}
-              recipientName={p.note || "Pembayaran agent"}
+              recipientName={p.note || "Agent payment"}
               recipient={p.recipient}
               agent={agent.label}
               createdAt={Date.parse(p.created_at)}

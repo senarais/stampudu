@@ -1,31 +1,31 @@
 /**
- * Pesan tolak dari server MCP ditulis dalam bahasa Inggris karena dibaca AI agent.
- * Di halaman (log "Coba bayar sebagai agent") pesan yang sama ditampilkan dalam bahasa Indonesia.
+ * Refusals from the MCP server are written for the AI agent that reads them.
+ * On the page (the "Try paying as the agent" log) the same refusal is shown in words for the wallet owner.
  */
 const ID: [RegExp, string][] = [
-  [/per-payment limit/i, "Nominalnya melebihi batas per pembayaran yang kamu atur."],
-  [/left of the total budget/i, "Nominalnya melebihi sisa batas total izin."],
-  [/more than 0/i, "Nominal harus lebih dari 0."],
-  [/permission has expired/i, "Izin bayar otomatis sudah lewat masa berlakunya. Buat izin baru."],
-  [/revoked this spending permission/i, "Izin bayar otomatis ini sudah dicabut."],
-  [/not approved enough USDC/i, "USDC yang disetujui untuk Stampudu belum cukup."],
-  [/does not have enough USDC/i, "Saldo USDC di dompet tidak cukup."],
-  [/escrow contract itself/i, "Alamat penerima tidak boleh alamat kontrak Stampudu sendiri."],
-  [/different amount than requested/i, "Token memindahkan jumlah yang berbeda dari permintaan, jadi pembayaran dihentikan."],
-  [/recipient address is not valid/i, "Alamat penerima tidak valid."],
-  [/not the operator/i, "Server Stampudu ini bukan operator di izin tersebut."],
-  [/permission does not exist/i, "Izin dengan nomor itu tidak ada."],
-  [/note is too long/i, "Catatan terlalu panjang, maksimal 31 huruf."],
-  [/token is not valid or was revoked/i, "Token agent tidak dikenal atau sudah dicabut."],
-  [/real mode is not set up/i, "Mode asli belum disiapkan di server ini."],
-  [/could not be sent to Base Sepolia|could not finish this request|cannot check agent tokens/i, "Server sedang tidak bisa memproses. Coba lagi sebentar lagi."],
-  [/transaction failed on Base Sepolia/i, "Transaksi pembayaran gagal di Base Sepolia."],
-  [/could not read it back/i, "Pembayaran terkirim, tapi belum bisa dibaca ulang. Cek daftar sebentar lagi."],
-  [/recipient|address/i, "Alamat penerima harus 0x diikuti 40 karakter."],
-  [/amount_usdc|amount/i, "Nominal harus angka, misalnya 4.20."],
+  [/per-payment limit/i, "The amount is above the per-payment limit you set."],
+  [/left of the total budget/i, "The amount is above what is left of the mandate's total limit."],
+  [/more than 0/i, "The amount must be more than 0."],
+  [/permission has expired/i, "The automatic payment mandate has expired. Create a new one."],
+  [/revoked this spending permission/i, "This automatic payment mandate was revoked."],
+  [/not approved enough USDC/i, "Not enough USDC is approved for Stampudu yet."],
+  [/does not have enough USDC/i, "The wallet doesn't have enough USDC."],
+  [/escrow contract itself/i, "The recipient can't be the Stampudu contract itself."],
+  [/different amount than requested/i, "The token moved a different amount than requested, so the payment was stopped."],
+  [/recipient address is not valid/i, "The recipient address is not valid."],
+  [/not the operator/i, "This Stampudu server is not the operator of that mandate."],
+  [/permission does not exist/i, "There is no mandate with that number."],
+  [/note is too long/i, "The note is too long, 31 characters at most."],
+  [/token is not valid or was revoked/i, "The agent token is unknown or was revoked."],
+  [/real mode is not set up/i, "Live mode is not set up on this server yet."],
+  [/could not be sent to Base Sepolia|could not finish this request|cannot check agent tokens/i, "The server can't process this right now. Try again in a moment."],
+  [/transaction failed on Base Sepolia/i, "The payment transaction failed on Base Sepolia."],
+  [/could not read it back/i, "The payment was sent but couldn't be read back yet. Check the list in a moment."],
+  [/recipient|address/i, "The recipient address must be 0x followed by 40 characters."],
+  [/amount_usdc|amount/i, "The amount must be a number, for example 4.20."],
 ];
 
-export function agentErrorToIndonesian(text: string): string {
+export function agentErrorToPlain(text: string): string {
   for (const [re, id] of ID) if (re.test(text)) return id;
-  return "Server menolak permintaan ini.";
+  return "The server refused this request.";
 }

@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { CancellablePage } from "@/components/app/cancellable-page";
 
-export const metadata = { title: "Bisa dibatalkan · Stampudu" };
+export const metadata = { title: "Cancellable · Stampudu" };
 
 export default function CancellableRoute() {
   return (

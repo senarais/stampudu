@@ -1,7 +1,7 @@
-// Mengikuti bentuk Aceternity UI "Timeline": https://ui.aceternity.com/components/timeline
-// Situs Aceternity tidak bisa dibuka dari server ini dan kodenya tidak ada di repo publik, jadi dibuat ulang mengikuti
-// bentuknya: judul tiap bagian menempel (sticky) di kiri dengan titik, garis tegak di sampingnya, dan garis warna yang
-// ikut memanjang saat halaman digulir. Diwarnai ke palet Stampudu dan jaraknya dirapatkan untuk daftar riwayat.
+// Follows the shape of Aceternity UI "Timeline": https://ui.aceternity.com/components/timeline
+// The Aceternity site can't be opened from this server and its code is not in a public repo, so it is rebuilt from
+// its shape: each section title sticks (sticky) on the left with a dot, a vertical line beside it, and a colored line
+// that grows as the page scrolls. Colored to the Stampudu palette, with tighter spacing for the history list.
 "use client";
 
 import { useEffect, useRef, useState } from "react";

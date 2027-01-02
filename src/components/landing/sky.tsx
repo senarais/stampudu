@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-/** Bintang dengan posisi tetap (acak berbenih), supaya server dan browser menggambar hal yang sama. */
+/** Stars at fixed positions (seeded random), so the server and the browser draw the same thing. */
 const STARS = (() => {
   let s = 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -20,7 +20,7 @@ export function Stars({ count = STARS.length }: { count?: number }) {
   );
 }
 
-/** Langit dengan cakrawala. `p` 0 = malam, 1 = pagi; posisi matahari di busur ikut `p`. */
+/** A sky with a horizon. `p` 0 = night, 1 = morning; the sun's place on its arc follows `p`. */
 export function Sky({ p, status, stars }: { p?: number; status?: string; stars?: number }) {
   return (
     <div className="lp-sky" data-status={status} style={p === undefined ? { "--p": "inherit" } as CSSProperties : ({ "--p": p } as CSSProperties)} aria-hidden="true">

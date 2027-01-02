@@ -6,9 +6,9 @@ import { Providers } from "@/components/providers";
 import { themeScript } from "@/components/site/theme-toggle";
 
 export const metadata: Metadata = {
-  title: "Stampudu: tombol undo untuk pembayaran AI agent",
+  title: "Stampudu: an undo button for AI agent payments",
   description:
-    "AI agent membayar lewat MCP, uang USDC ditahan di smart contract selama masa tunggu, dan kamu masih bisa membatalkannya.",
+    "An AI agent pays through MCP, the USDC is held in a smart contract for a waiting period, and you can still cancel it.",
 };
 
 export const viewport: Viewport = {
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <body className="min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Providers>{children}</Providers>

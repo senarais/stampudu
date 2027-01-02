@@ -1,6 +1,6 @@
-// Diambil dari Kibo UI "Snippet" (MIT): https://www.kibo-ui.com/components/snippet
-// Sumber: https://github.com/haydenbleasel/kibo/blob/main/packages/snippet/index.tsx
-// Perubahan: warna ikut palet Stampudu, tombol salin selalu terlihat (enak di HP).
+// Taken from Kibo UI "Snippet" (MIT): https://www.kibo-ui.com/components/snippet
+// Source: https://github.com/haydenbleasel/kibo/blob/main/packages/snippet/index.tsx
+// Changes: colors follow the Stampudu palette, the copy button is always visible (easier on phones).
 "use client";
 
 import { CheckIcon, CopyIcon } from "lucide-react";
@@ -82,7 +82,7 @@ export const SnippetCopyButton = ({
 
   return (
     <Button
-      aria-label={isCopied ? "Tersalin" : "Salin"}
+      aria-label={isCopied ? "Copied" : "Copy"}
       onClick={copyToClipboard}
       size="icon"
       variant="ghost"

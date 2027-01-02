@@ -14,15 +14,15 @@ import { escrowAbi } from "@/lib/escrow-abi";
 import { announcePaymentsChanged } from "@/lib/mcp-call";
 import { cn } from "@/lib/utils";
 
-/** Pesan gagal batal dari kontrak, dalam bahasa sehari-hari. */
+/** A cancel failure from the contract, in plain words. */
 export const cancelErrorMessage = (e: unknown): string => cancelRevertMessage(e) ?? friendly(e);
 
 /**
- * Membatalkan satu pembayaran yang masih ditahan.
- * - Mode asli: MetaMask pemilik memanggil cancel(paymentId) di kontrak. Uang langsung kembali ke dompetnya,
- *   dan sisa batas izin bertambah lagi. Server dan agent tidak ikut campur.
- * - Mode contoh: server contoh menandai pembayarannya dibatalkan, tanpa uang sungguhan.
- * Hasilnya null kalau berhasil, atau pesan gagal.
+ * Cancels one payment that is still held.
+ * - Live mode: the owner's MetaMask calls cancel(paymentId) on the contract. The money goes straight back to the wallet,
+ *   and the mandate's remaining limit goes back up. The server and the agent take no part.
+ * - Demo mode: the demo server marks the payment cancelled, with no real money.
+ * Returns null on success, or a failure message.
  */
 export function useCancelPayment({ demo, token }: { demo: boolean; token?: string | null }) {
   const publicClient = usePublicClient({ chainId: baseSepolia.id });
@@ -32,7 +32,7 @@ export function useCancelPayment({ demo, token }: { demo: boolean; token?: strin
   return useCallback(
     async (id: string): Promise<string | null> => {
       if (demo) {
-        if (!token) return "Token agent contoh belum ada.";
+        if (!token) return "There is no demo agent token yet.";
         try {
           const res = await fetch("/api/demo/cancel", {
             method: "POST",
@@ -41,16 +41,16 @@ export function useCancelPayment({ demo, token }: { demo: boolean; token?: strin
           });
           if (!res.ok) {
             const b = (await res.json().catch(() => null)) as { message?: string } | null;
-            return b?.message ?? "Pembatalan contoh gagal.";
+            return b?.message ?? "The demo cancel failed.";
           }
         } catch {
-          return "Server tidak bisa dihubungi.";
+          return "The server can't be reached.";
         }
         announcePaymentsChanged();
         return null;
       }
-      if (!escrowAddress || !publicClient) return "Alamat kontrak (NEXT_PUBLIC_ESCROW_ADDRESS) belum diisi.";
-      if (!/^\d{1,78}$/.test(id)) return "Nomor pembayaran tidak dikenal.";
+      if (!escrowAddress || !publicClient) return "The contract address (NEXT_PUBLIC_ESCROW_ADDRESS) is not set.";
+      if (!/^\d{1,78}$/.test(id)) return "Unknown payment number.";
       try {
         const hash = await writeContractAsync({
           address: escrowAddress as Address,
@@ -60,7 +60,7 @@ export function useCancelPayment({ demo, token }: { demo: boolean; token?: strin
           chainId: baseSepolia.id,
         });
         const r = await publicClient.waitForTransactionReceipt({ hash });
-        if (r.status !== "success") return "Transaksi pembatalan gagal di jaringan.";
+        if (r.status !== "success") return "The cancel transaction failed on the network.";
       } catch (e) {
         return cancelErrorMessage(e);
       }
@@ -72,8 +72,8 @@ export function useCancelPayment({ demo, token }: { demo: boolean; token?: strin
 }
 
 /**
- * Tombol batal dengan satu langkah konfirmasi, supaya tidak terpencet tanpa sengaja.
- * Tombol "Ya, batalkan" memakai Ripple Button dari Magic UI.
+ * A cancel button with one confirmation step, so it isn't pressed by accident.
+ * The "Yes, cancel" button uses Ripple Button from Magic UI.
  */
 export function CancelControl({
   amountLabel,
@@ -113,7 +113,7 @@ export function CancelControl({
           onClick={() => setStage("confirm")}
           data-testid="cancel-button"
         >
-          <Undo2 size={14} /> Batalkan pembayaran
+          <Undo2 size={14} /> Cancel payment
         </Button>
       </div>
     );
@@ -124,11 +124,11 @@ export function CancelControl({
       className={cn("rounded-[var(--radius-btn)] border border-red bg-red-soft p-3", className)}
       data-testid="cancel-confirm"
       role="group"
-      aria-label="Konfirmasi batalkan pembayaran"
+      aria-label="Confirm payment cancel"
     >
       <p className="text-sm">
-        Batalkan <span className="font-semibold">{amountLabel} USDC</span> ke {recipientLabel}? Uangnya kembali ke
-        dompetmu dan tidak sampai ke penerima.
+        Cancel <span className="font-semibold">{amountLabel} USDC</span> to {recipientLabel}? The money goes back to
+        your wallet and never reaches the recipient.
       </p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         <RippleButton
@@ -139,10 +139,10 @@ export function CancelControl({
           className="h-8 px-3"
         >
           {stage === "busy" ? <Loader2 size={14} className="animate-spin" /> : <Undo2 size={14} />}
-          {stage === "busy" ? "Membatalkan…" : "Ya, batalkan"}
+          {stage === "busy" ? "Cancelling…" : "Yes, cancel"}
         </RippleButton>
         <Button size="sm" variant="secondary" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="cancel-no">
-          <X size={14} /> Jangan
+          <X size={14} /> Keep it
         </Button>
       </div>
       {error && (

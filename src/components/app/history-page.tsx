@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 const EXPLORER_TX = "https://sepolia.basescan.org/tx/";
 
 type Source = {
-  /** null selama dimuat. */
+  /** null while loading. */
   rows: HistoryPayment[] | null;
   cancel: (id: string) => Promise<string | null>;
   blocked: React.ReactNode | null;
@@ -37,23 +37,23 @@ type Source = {
 };
 
 /**
- * Halaman "Riwayat" (Checklist 9): semua pembayaran agent, yang masih ditahan, yang sudah diteruskan, dan yang dibatalkan,
- * dikelompokkan per hari. Tiap pembayaran menunjukkan jalannya: kapan dibayar agent, lalu kapan dibatalkan atau diteruskan.
+ * The "History" page: every agent payment, held, released and cancelled, grouped by day. Each payment shows its path:
+ * when the agent paid, then when it was cancelled or released.
  */
 export function HistoryPage() {
   const { mode, ready } = useMode();
   return (
     <div>
       <Link href="/app" className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
-        <ArrowLeft size={14} /> Kembali ke aplikasi
+        <ArrowLeft size={14} /> Back to the app
       </Link>
       <p className="mt-6 flex items-center gap-2 text-sm font-medium text-blue">
-        <History size={16} /> Riwayat
+        <History size={16} /> History
       </p>
-      <h1 className="mt-1 font-wide text-4xl font-extrabold tracking-tight">Riwayat pembayaran dan pembatalan</h1>
+      <h1 className="mt-1 font-wide text-4xl font-extrabold tracking-tight">Payment and cancellation history</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
-        Semua yang dibayar agent dan apa yang terjadi sesudahnya: masih ditahan, sudah diteruskan ke penerima, atau kamu batalkan.
-        {ready && mode === "demo" && " Kamu sedang melihat data contoh."}
+        Everything the agent paid and what happened next: still held, released to the recipient, or cancelled by you.
+        {ready && mode === "demo" && " You are looking at demo data."}
       </p>
       <div className="mt-8">
         {!ready ? <div className="h-72 animate-pulse rounded-[var(--radius-btn)] bg-surface" /> : mode === "demo" ? <DemoHistory /> : <RealHistory />}
@@ -62,7 +62,7 @@ export function HistoryPage() {
   );
 }
 
-// ------------------------------------------------------------------ sumber data
+// ------------------------------------------------------------------ data sources
 
 function useReloadOnChange(load: () => void) {
   useEffect(() => {
@@ -93,11 +93,11 @@ function DemoHistory() {
   if (agentRaw === undefined) return <div className="h-72 animate-pulse rounded-[var(--radius-btn)] bg-surface" />;
   const blocked = token ? null : (
     <>
-      <p className="font-medium">Belum ada agent contoh.</p>
+      <p className="font-medium">No demo agent yet.</p>
       <p className="mt-1 text-sm text-ink-soft">
-        Buat token agent di bagian &quot;Hubungkan AI agent lewat MCP&quot; di halaman aplikasi, lalu coba bayar sebagai agent.
+        Create an agent token in the &quot;Connect an AI agent through MCP&quot; section on the app page, then try paying as the agent.
       </p>
-      <Link href="/app" className={buttonClass("secondary", "md", "mt-4")}>Ke halaman aplikasi</Link>
+      <Link href="/app" className={buttonClass("secondary", "md", "mt-4")}>Go to the app page</Link>
     </>
   );
   return <HistoryView source={{ rows, cancel, blocked, error: null, real: false }} />;
@@ -120,7 +120,7 @@ function RealHistory() {
       setError(null);
     } catch {
       setRows([]);
-      setError("Riwayat belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
+      setError("The history couldn't be read from Base Sepolia. Try reloading the page.");
     }
   }, [publicClient, escrowAddress, escrowDeployBlock, address]);
   useEffect(() => {
@@ -131,16 +131,16 @@ function RealHistory() {
   if (!escrowAddress) {
     return (
       <Blocked testId="history-not-ready">
-        <p className="font-medium">Riwayat asli belum bisa dibaca.</p>
-        <p className="mt-1 text-sm text-ink-soft">Pengaturan yang masih kosong: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
-        <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Coba di mode contoh</Button>
+        <p className="font-medium">The live history can't be read yet.</p>
+        <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
+        <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Try it in demo mode</Button>
       </Blocked>
     );
   }
   if (!connected) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-ink-soft">Hubungkan MetaMask di Base Sepolia untuk melihat riwayatmu.</p>
+        <p className="text-sm text-ink-soft">Connect MetaMask on Base Sepolia to see your history.</p>
         <WalletPanel />
       </div>
     );
@@ -156,14 +156,14 @@ function Blocked({ children, testId }: { children: React.ReactNode; testId: stri
   );
 }
 
-// ------------------------------------------------------------------ tampilan
+// ------------------------------------------------------------------ view
 
-const FILTER_LABEL: Record<HistoryFilter, string> = { all: "Semua", held: "Ditahan", released: "Terkirim", cancelled: "Dibatalkan" };
+const FILTER_LABEL: Record<HistoryFilter, string> = { all: "All", held: "Held", released: "Sent", cancelled: "Cancelled" };
 const EMPTY_TEXT: Record<HistoryFilter, string> = {
-  all: "Belum ada pembayaran dari agent.",
-  held: "Tidak ada uang yang sedang ditahan.",
-  released: "Belum ada pembayaran yang diteruskan ke penerima.",
-  cancelled: "Belum ada pembayaran yang kamu batalkan.",
+  all: "No payments from the agent yet.",
+  held: "No money is being held.",
+  released: "No payments released to recipients yet.",
+  cancelled: "You haven't cancelled any payments yet.",
 };
 
 function HistoryView({ source }: { source: Source }) {
@@ -181,36 +181,36 @@ function HistoryView({ source }: { source: Source }) {
   return (
     <div data-testid="history">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Dibayar agent" value={summary.total.all} count={summary.count.all} testId="sum-all" />
-        <Stat label="Masih ditahan" value={summary.total.held} count={summary.count.held} testId="sum-held" tone="blue" />
-        <Stat label="Diteruskan ke penerima" value={summary.total.released} count={summary.count.released} testId="sum-released" tone="green" />
-        <Stat label="Dibatalkan, uang kembali" value={summary.total.cancelled} count={summary.count.cancelled} testId="sum-cancelled" tone="red" />
+        <Stat label="Paid by the agent" value={summary.total.all} count={summary.count.all} testId="sum-all" />
+        <Stat label="Still held" value={summary.total.held} count={summary.count.held} testId="sum-held" tone="blue" />
+        <Stat label="Released to recipients" value={summary.total.released} count={summary.count.released} testId="sum-released" tone="green" />
+        <Stat label="Cancelled, money returned" value={summary.total.cancelled} count={summary.count.cancelled} testId="sum-cancelled" tone="red" />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <AnimatedTabs
           className="w-full sm:w-auto"
-          label="Saring menurut status"
+          label="Filter by status"
           layoutId="history-filter"
           value={filter}
           onChange={setFilter}
           items={(Object.keys(FILTER_LABEL) as HistoryFilter[]).map((k) => ({ value: k, label: FILTER_LABEL[k], count: summary.count[k] }))}
         />
         <label className="relative min-w-0 flex-1 basis-60">
-          <span className="sr-only">Cari catatan atau alamat penerima</span>
+          <span className="sr-only">Search notes or recipient addresses</span>
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari catatan atau alamat penerima"
+            placeholder="Search notes or recipient addresses"
             className="h-10 w-full rounded-[var(--radius-btn)] border border-line bg-surface pr-3 pl-9 text-sm outline-none focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/30"
             data-testid="history-search"
           />
         </label>
       </div>
       <p className="sr-only" role="status" aria-live="polite">
-        {loading ? "" : `Menampilkan ${shown.length} pembayaran`}
+        {loading ? "" : `Showing ${shown.length} ${shown.length === 1 ? "payment" : "payments"}`}
       </p>
 
       {source.error && <p className="mt-3 text-sm text-red" role="alert">{source.error}</p>}
@@ -220,14 +220,14 @@ function HistoryView({ source }: { source: Source }) {
           <div className="h-48 animate-pulse rounded-[var(--radius-btn)] bg-surface" />
         ) : shown.length === 0 ? (
           <div className="rounded-[var(--radius-btn)] border border-line bg-surface p-8 text-center" data-testid="history-empty">
-            <p className="font-medium">{query.trim() ? "Tidak ada yang cocok dengan pencarianmu." : EMPTY_TEXT[filter]}</p>
+            <p className="font-medium">{query.trim() ? "Nothing matches your search." : EMPTY_TEXT[filter]}</p>
             <p className="mt-1 text-sm text-ink-soft">
-              {query.trim() ? "Coba kata lain, atau kosongkan pencarian." : "Begitu agent membayar, riwayatnya muncul di sini."}
+              {query.trim() ? "Try other words, or clear the search." : "As soon as the agent pays, the history shows up here."}
             </p>
           </div>
         ) : (
           <Timeline
-            label="Riwayat per hari"
+            label="History by day"
             data={groups.map((g) => ({
               key: g.key,
               title: g.label,
@@ -267,8 +267,8 @@ function Stat({ label, value, count, testId, tone }: { label: string; value: big
   );
 }
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-const when = (ms: number) => new Date(ms).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+const when = (ms: number) => new Date(ms).toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function Entry({ p, now, real, onCancel }: { p: HistoryPayment; now: number | null; real: boolean; onCancel: (id: string) => Promise<string | null> }) {
   const cancellable = p.status === "held" && (!now || p.releaseAt > now);
@@ -277,12 +277,12 @@ function Entry({ p, now, real, onCancel }: { p: HistoryPayment; now: number | nu
       className="rounded-[var(--radius-btn)] border border-line bg-surface p-4"
       data-testid="history-entry"
       data-status={p.status}
-      aria-label={`${formatUsdc(p.amount)} USDC, ${p.note || "tanpa catatan"}, ${FILTER_LABEL[p.status].toLowerCase()}`}
+      aria-label={`${formatUsdc(p.amount)} USDC, ${p.note || "no note"}, ${FILTER_LABEL[p.status].toLowerCase()}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <p className="truncate font-medium">{p.note || "Tanpa catatan"}</p>
-          <p className="font-mono text-xs text-ink-soft">ke {shortAddress(p.recipient)}</p>
+          <p className="truncate font-medium">{p.note || "No note"}</p>
+          <p className="font-mono text-xs text-ink-soft">to {shortAddress(p.recipient)}</p>
         </div>
         <div className="flex items-center gap-3">
           <p className="flex items-baseline gap-1">
@@ -295,30 +295,30 @@ function Entry({ p, now, real, onCancel }: { p: HistoryPayment; now: number | nu
         </div>
       </div>
 
-      <ol className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm" aria-label="Jalannya pembayaran">
+      <ol className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm" aria-label="Payment timeline">
         <Step dot="bg-ink-soft" tx={real ? p.payTx : undefined}>
-          Dibayar agent <span className="text-ink-soft">· {clock(p.createdAt)}</span>
+          Paid by the agent <span className="text-ink-soft">· {clock(p.createdAt)}</span>
         </Step>
         {p.status === "held" && (
           <Step dot="bg-blue" pulse>
             {cancellable ? (
               <>
-                Ditahan sampai {when(p.releaseAt)}{" "}
-                <span className="text-ink-soft" data-testid="entry-left">· sisa {now ? formatDuration((p.releaseAt - now) / 1000) : "…"}</span>
+                Held until {when(p.releaseAt)}{" "}
+                <span className="text-ink-soft" data-testid="entry-left">· {now ? `${formatDuration((p.releaseAt - now) / 1000)} left` : "…"}</span>
               </>
             ) : (
-              <>Masa tunggu habis, menunggu diteruskan ke penerima</>
+              <>The waiting period is over, waiting to be released to the recipient</>
             )}
           </Step>
         )}
         {p.status === "released" && (
           <Step dot="bg-green" tx={real ? p.closeTx : undefined}>
-            Diteruskan ke penerima <span className="text-ink-soft">· {when(p.closedAt ?? p.releaseAt)}</span>
+            Released to the recipient <span className="text-ink-soft">· {when(p.closedAt ?? p.releaseAt)}</span>
           </Step>
         )}
         {p.status === "cancelled" && (
           <Step dot="bg-red" tx={real ? p.closeTx : undefined}>
-            Dibatalkan, uang kembali ke dompetmu{p.closedAt && <span className="text-ink-soft"> · {when(p.closedAt)}</span>}
+            Cancelled, money returned to your wallet{p.closedAt && <span className="text-ink-soft"> · {when(p.closedAt)}</span>}
           </Step>
         )}
       </ol>
@@ -349,7 +349,7 @@ function Step({ dot, pulse, tx, children }: { dot: string; pulse?: boolean; tx?:
             rel="noreferrer"
             className="ml-2 inline-flex items-center gap-0.5 text-xs font-medium whitespace-nowrap text-blue hover:underline"
           >
-            lihat transaksi <ArrowUpRight size={12} aria-hidden="true" />
+            view transaction <ArrowUpRight size={12} aria-hidden="true" />
           </a>
         )}
       </span>

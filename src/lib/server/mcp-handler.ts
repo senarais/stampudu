@@ -22,8 +22,8 @@ function withCors(res: Response) {
 }
 
 /**
- * Endpoint MCP (Streamable HTTP, stateless, jawaban JSON). AI agent menyambung dengan header
- * "Authorization: Bearer <token agent>". Tidak ada API key dompet atau private key yang dikirim agent.
+ * MCP endpoint (Streamable HTTP, stateless, JSON responses). An AI agent connects with the header
+ * "Authorization: Bearer <agent token>". The agent sends no wallet API key or private key.
  */
 export function createMcpHandler(opts: { loadReal: () => RealContext; label?: (token: string) => string }) {
   return async function handle(req: Request): Promise<Response> {

@@ -3,7 +3,7 @@ import { paymentFromView } from "@/lib/held-payments";
 
 export type HistoryFilter = "all" | "held" | "released" | "cancelled";
 
-/** Ubah pembayaran dari server MCP (mode contoh) ke baris riwayat. */
+/** Turns a payment from the MCP server (demo mode) into a history row. */
 export function historyFromView(
   p: Parameters<typeof paymentFromView>[0] & { closed_at?: string | null; tx_hash?: string },
 ): HistoryPayment {
@@ -11,7 +11,7 @@ export function historyFromView(
   return { ...paymentFromView(p), closedAt: Number.isFinite(closed) ? closed : null, payTx: p.tx_hash };
 }
 
-/** Saring menurut status dan kata kunci (catatan atau alamat penerima), terbaru di atas. */
+/** Filters by status and keyword (note or recipient address), newest first. */
 export function filterHistory(rows: HistoryPayment[], filter: HistoryFilter, query: string): HistoryPayment[] {
   const q = query.trim().toLowerCase();
   return rows
@@ -42,7 +42,7 @@ const dayKey = (ms: number) => {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
 
-/** Kelompokkan per hari (zona waktu browser): "Hari ini", "Kemarin", lalu tanggalnya. Urutan baris tetap. */
+/** Groups by day (browser time zone): "Today", "Yesterday", then the date. Row order is kept. */
 export function groupByDay(rows: HistoryPayment[], now: number): { key: string; label: string; rows: HistoryPayment[] }[] {
   const today = dayKey(now);
   const yesterday = dayKey(new Date(new Date(now).setDate(new Date(now).getDate() - 1)).getTime());
@@ -53,10 +53,10 @@ export function groupByDay(rows: HistoryPayment[], now: number): { key: string; 
     if (!g) {
       const label =
         key === today
-          ? "Hari ini"
+          ? "Today"
           : key === yesterday
-            ? "Kemarin"
-            : new Date(p.createdAt).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+            ? "Yesterday"
+            : new Date(p.createdAt).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
       g = { key, label, rows: [] };
       groups.push(g);
     }

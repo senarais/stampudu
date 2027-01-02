@@ -24,16 +24,16 @@ import { markAllRead, mergeNotices, parseStore, unreadCount, type PaymentNotice 
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-/** Pilihan "tampilkan juga di notifikasi browser" ("on" atau kosong). */
+/** The "also show as browser notifications" choice ("on" or empty). */
 export const BROWSER_NOTICE_KEY = "stampudu-notices-browser";
 const TOAST_MS = 8000;
-/** Jam di server dan di browser bisa beda beberapa detik; pembayaran sedikit sebelum pengawasan dimulai tetap dianggap baru. */
+/** The server and browser clocks can differ by a few seconds; a payment just before watching started still counts as new. */
 const CLOCK_SLACK_MS = 10_000;
 
 type Source = {
-  /** Dompet atau token yang diawasi, atau null kalau belum ada yang bisa diawasi. */
+  /** The wallet or token being watched, or null when there is nothing to watch yet. */
   scope: string | null;
-  /** Kenapa belum ada yang diawasi. */
+  /** Why nothing is being watched yet. */
   hint: string | null;
   load: () => Promise<AgentPayment[] | null>;
   cancel: (id: string) => Promise<string | null>;
@@ -41,17 +41,17 @@ type Source = {
 };
 
 /**
- * Notifikasi setiap AI agent membayar (Checklist 8). Lonceng di kepala halaman aplikasi dengan jumlah yang belum dibaca,
- * kartu yang muncul di pojok layar saat agent membayar, daftar notifikasi dengan tombol batal, dan pilihan untuk ikut
- * menampilkannya di notifikasi browser. Kartu notifikasi mengikuti bentuk notifikasi di Magic UI Animated List.
- * Bekerja selama halaman aplikasi terbuka (termasuk di tab lain): mode contoh membaca agent contoh, mode asli membaca
- * event PaymentHeld milik dompet yang terhubung di Base Sepolia.
+ * A notification every time an AI agent pays. A bell in the app header with the unread count, a card in the
+ * corner of the screen when the agent pays, a notification list with a cancel button, and a choice to also show them
+ * as browser notifications. The notification card follows the notification shape in Magic UI Animated List.
+ * Works while the app page is open (in another tab too): demo mode reads the demo agent, live mode reads the
+ * PaymentHeld events of the connected wallet on Base Sepolia.
  */
 export function NotificationCenter() {
   const pathname = usePathname();
   const { mode, ready } = useMode();
   if (!pathname?.startsWith("/app")) return null;
-  if (!ready) return <Button variant="ghost" size="icon" aria-label="Notifikasi" disabled><Bell size={16} /></Button>;
+  if (!ready) return <Button variant="ghost" size="icon" aria-label="Notifications" disabled><Bell size={16} /></Button>;
   return mode === "demo" ? <DemoSource /> : <RealSource />;
 }
 
@@ -71,7 +71,7 @@ function DemoSource() {
     <Center
       source={{
         scope: token ? `demo:${token.slice(-16)}` : null,
-        hint: "Belum ada agent contoh. Buat token agent di bagian \"Hubungkan AI agent lewat MCP\".",
+        hint: "No demo agent yet. Create an agent token in the \"Connect an AI agent through MCP\" section.",
         load,
         cancel,
         intervalMs: 4000,
@@ -99,8 +99,8 @@ function RealSource() {
       source={{
         scope: escrowAddress && connected ? `real:${address!.toLowerCase()}` : null,
         hint: !escrowAddress
-          ? "Notifikasi asli butuh alamat kontrak (NEXT_PUBLIC_ESCROW_ADDRESS) yang belum diisi."
-          : "Hubungkan MetaMask di Base Sepolia untuk menerima notifikasi pembayaran agent.",
+          ? "Live notifications need the contract address (NEXT_PUBLIC_ESCROW_ADDRESS), which is not set."
+          : "Connect MetaMask on Base Sepolia to get agent payment notifications.",
         load,
         cancel,
         intervalMs: 15000,
@@ -109,7 +109,7 @@ function RealSource() {
   );
 }
 
-// ------------------------------------------------------------------ inti
+// ------------------------------------------------------------------ core
 
 function Center({ source }: { source: Source }) {
   const { scope, load, intervalMs } = source;
@@ -176,8 +176,8 @@ function Center({ source }: { source: Source }) {
 function showBrowserNotice(n: PaymentNotice) {
   try {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    new Notification(`Agent membayar ${formatUsdc(BigInt(n.amount))} USDC`, {
-      body: `${n.note || "Tanpa catatan"} · ke ${shortAddress(n.recipient)}. Masih bisa dibatalkan di Stampudu.`,
+    new Notification(`Agent paid ${formatUsdc(BigInt(n.amount))} USDC`, {
+      body: `${n.note || "No note"} · to ${shortAddress(n.recipient)}. You can still cancel it in Stampudu.`,
       tag: `stampudu-${n.id}`,
     });
   } catch {}
@@ -186,13 +186,13 @@ function showBrowserNotice(n: PaymentNotice) {
 function ago(ms: number, now: number | null) {
   if (!now) return "";
   const s = Math.max(0, Math.round((now - ms) / 1000));
-  if (s < 45) return "baru saja";
-  if (s < 3600) return `${Math.round(s / 60)} mnt lalu`;
-  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
-  return new Date(ms).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  if (s < 45) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(ms).toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
-/** Kartu notifikasi, mengikuti bentuk "Notification" di contoh Magic UI Animated List: ikon berwarna, judul · waktu, keterangan. */
+/** The notification card, following the "Notification" shape in the Magic UI Animated List example: colored icon, title · time, description. */
 function NoticeCard({ n, now, unread, children, className }: { n: PaymentNotice; now: number | null; unread?: boolean; children?: React.ReactNode; className?: string }) {
   return (
     <figure
@@ -212,13 +212,13 @@ function NoticeCard({ n, now, unread, children, className }: { n: PaymentNotice;
         <div className="min-w-0 flex-1">
           <figcaption className="flex flex-wrap items-baseline gap-x-1 text-sm font-medium">
             <span>
-              Agent membayar <span className="font-semibold tabular-nums">{formatUsdc(BigInt(n.amount))} USDC</span>
+              Agent paid <span className="font-semibold tabular-nums">{formatUsdc(BigInt(n.amount))} USDC</span>
             </span>
             <span className="text-ink-soft">·</span>
             <span className="text-xs text-ink-soft">{ago(n.createdAt, now)}</span>
           </figcaption>
           <p className="truncate text-sm text-ink-soft">
-            {n.note || "Tanpa catatan"} · ke <span className="font-mono text-xs">{shortAddress(n.recipient)}</span>
+            {n.note || "No note"} · to <span className="font-mono text-xs">{shortAddress(n.recipient)}</span>
           </p>
           {children}
         </div>
@@ -227,7 +227,7 @@ function NoticeCard({ n, now, unread, children, className }: { n: PaymentNotice;
   );
 }
 
-// ------------------------------------------------------------------ lonceng dan daftar
+// ------------------------------------------------------------------ bell and list
 
 function BellMenu({
   open,
@@ -253,7 +253,7 @@ function BellMenu({
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const now = useNow(open ? 1000 : 30_000);
-  // Yang belum dibaca saat daftar dibuka tetap disorot selama daftar terbuka.
+  // What was unread when the list opened stays highlighted while the list is open.
   const [highlight, setHighlight] = useState<Set<string>>(new Set());
 
   const toggle = () => {
@@ -293,7 +293,7 @@ function BellMenu({
         onClick={toggle}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : "Notifikasi"}
+        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         className="relative"
         data-testid="notice-bell"
       >
@@ -314,15 +314,15 @@ function BellMenu({
           ref={panel}
           id={panelId}
           role="dialog"
-          aria-label="Notifikasi pembayaran agent"
+          aria-label="Agent payment notifications"
           tabIndex={-1}
-          // Di HP: selebar layar tepat di bawah kepala halaman (backdrop-blur di kepala halaman jadi acuan "fixed").
+          // On phones: full width right under the header (the header's backdrop-blur becomes the "fixed" reference).
           className="fixed inset-x-3 top-full z-50 mt-2 max-h-[75vh] overflow-y-auto rounded-[var(--radius-btn)] border border-line bg-paper p-3 shadow-xl outline-none sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-[400px]"
           data-testid="notice-panel"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-2">
-            <p className="font-semibold">Notifikasi pembayaran agent</p>
-            <Button variant="ghost" size="icon" aria-label="Tutup notifikasi" onClick={() => setOpen(false)}>
+            <p className="font-semibold">Agent payment notifications</p>
+            <Button variant="ghost" size="icon" aria-label="Close notifications" onClick={() => setOpen(false)}>
               <X size={16} />
             </Button>
           </div>
@@ -332,10 +332,10 @@ function BellMenu({
             </p>
           ) : items.length === 0 ? (
             <p className="rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="notice-empty">
-              Belum ada pembayaran dari agent. Begitu agent membayar, notifikasinya muncul di sini.
+              No payments from the agent yet. As soon as the agent pays, the notification shows up here.
             </p>
           ) : (
-            <ul className="space-y-2" aria-label="Daftar notifikasi">
+            <ul className="space-y-2" aria-label="Notification list">
               <AnimatePresence initial={false}>
                 {items.map((n) => {
                   const p = statuses.get(n.id);
@@ -346,7 +346,7 @@ function BellMenu({
                         <NoticeCard n={n} now={now} unread={highlight.has(n.id)}>
                           <div className="mt-2 flex flex-wrap items-center gap-2">
                             {p && <Status status={p.status} />}
-                            {open && <span className="text-xs text-ink-soft">masih bisa dibatalkan</span>}
+                            {open && <span className="text-xs text-ink-soft">can still be cancelled</span>}
                           </div>
                           {open && (
                             <CancelControl
@@ -368,11 +368,11 @@ function BellMenu({
           <div className="mt-3 space-y-2 border-t border-line px-1 pt-3">
             <BrowserToggle on={browserPref} />
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <Link href="/app/bisa-dibatalkan" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)}>
-                Semua yang bisa dibatalkan
+              <Link href="/app/cancellable" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)}>
+                Everything you can cancel
               </Link>
-              <Link href="/app/riwayat" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)} data-testid="notice-history-link">
-                Riwayat
+              <Link href="/app/history" className="text-sm font-medium text-blue hover:underline" onClick={() => setOpen(false)} data-testid="notice-history-link">
+                History
               </Link>
             </div>
           </div>
@@ -388,15 +388,15 @@ function BrowserToggle({ on }: { on: boolean }) {
     setState("Notification" in window ? Notification.permission : "unsupported");
   }, []);
   if (state === null) return null;
-  if (state === "unsupported") return <p className="text-xs text-ink-soft">Browser ini tidak mendukung notifikasi.</p>;
+  if (state === "unsupported") return <p className="text-xs text-ink-soft">This browser doesn't support notifications.</p>;
   if (state === "denied")
-    return <p className="text-xs text-ink-soft">Notifikasi browser diblokir untuk situs ini. Izinnya bisa dibuka lagi di pengaturan situs browser.</p>;
+    return <p className="text-xs text-ink-soft">Browser notifications are blocked for this site. You can allow them again in the browser's site settings.</p>;
   const active = on && state === "granted";
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
       <span>
-        Tampilkan juga di notifikasi browser
-        <span className="block text-xs text-ink-soft">Selama Stampudu terbuka, walau di tab lain.</span>
+        Also show as browser notifications
+        <span className="block text-xs text-ink-soft">While Stampudu is open, even in another tab.</span>
       </span>
       <input
         type="checkbox"
@@ -415,20 +415,20 @@ function BrowserToggle({ on }: { on: boolean }) {
   );
 }
 
-// ------------------------------------------------------------------ kartu di pojok layar
+// ------------------------------------------------------------------ cards in the screen corner
 
 function ToastStack({ toasts, onDismiss }: { toasts: PaymentNotice[]; onDismiss: (id: string) => void }) {
   const now = useNow(5000);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  // Kepala halaman memakai backdrop-blur, yang membuat posisi "fixed" ikut kepala halaman. Jadi kartu ditaruh di <body>.
+  // The header uses backdrop-blur, which makes "fixed" follow the header. So the cards go in <body>.
   if (!mounted) return null;
   return createPortal(
     <div
       className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px]"
       role="status"
       aria-live="polite"
-      aria-label="Pemberitahuan baru"
+      aria-label="New notices"
     >
       <AnimatePresence initial={false}>
         {toasts.map((n) => (
@@ -460,16 +460,16 @@ function Toast({ n, now, onDismiss }: { n: PaymentNotice; now: number | null; on
     >
       <NoticeCard n={n} now={now} className="bg-paper pr-10">
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Link href="/app/bisa-dibatalkan" className={buttonClass("secondary", "sm")} data-testid="notice-toast-open">
-            Lihat dan batalkan
+          <Link href="/app/cancellable" className={buttonClass("secondary", "sm")} data-testid="notice-toast-open">
+            View and cancel
           </Link>
-          <span className="text-xs text-ink-soft">Uangnya masih ditahan.</span>
+          <span className="text-xs text-ink-soft">The money is still held.</span>
         </div>
         <button
           type="button"
           onClick={onDismiss}
           className="absolute top-2.5 right-2.5 rounded-full p-1 text-ink-soft hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-blue"
-          aria-label="Tutup pemberitahuan"
+          aria-label="Close notice"
         >
           <X size={14} />
         </button>

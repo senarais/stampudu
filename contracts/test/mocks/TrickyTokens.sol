@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
-/// @notice Token tes yang bisa memblokir alamat, seperti fitur blacklist USDC. Bukan token asli.
+/// @notice A test token that can block addresses, like USDC's blacklist. Not a real token.
 contract BlockingUSDC is ERC20 {
     mapping(address => bool) public blocked;
 
@@ -27,7 +27,7 @@ contract BlockingUSDC is ERC20 {
     }
 }
 
-/// @notice Token tes yang memotong 1% setiap transfer. Bukan token asli.
+/// @notice A test token that takes 1% on every transfer. Not a real token.
 contract FeeUSDC is ERC20 {
     constructor() ERC20("Fee USDC", "fUSDC") {}
 

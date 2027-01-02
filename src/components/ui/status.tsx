@@ -1,15 +1,15 @@
-// Mengikuti Kibo UI "Status" (MIT): https://www.kibo-ui.com/components/status
-// Sumber: https://github.com/haydenbleasel/kibo/blob/main/packages/status/index.tsx
-// Perubahan: status diganti jadi status pembayaran Stampudu (ditahan, dibatalkan, terkirim) dan warnanya ikut palet.
+// Follows Kibo UI "Status" (MIT): https://www.kibo-ui.com/components/status
+// Source: https://github.com/haydenbleasel/kibo/blob/main/packages/status/index.tsx
+// Changes: the statuses are Stampudu payment statuses (held, cancelled, sent) and the colors follow the palette.
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export type PaymentStatus = "held" | "cancelled" | "released";
 
 const label: Record<PaymentStatus, string> = {
-  held: "Ditahan",
-  cancelled: "Dibatalkan",
-  released: "Terkirim",
+  held: "Held",
+  cancelled: "Cancelled",
+  released: "Sent",
 };
 
 export type StatusProps = HTMLAttributes<HTMLSpanElement> & { status: PaymentStatus };

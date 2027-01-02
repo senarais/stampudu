@@ -1,144 +1,144 @@
 # Stampudu
 
-Tombol undo untuk pembayaran AI agent. Agent membayar sendiri lewat MCP, uang USDC ditahan di smart
-contract selama masa tunggu, dan pemilik dompet masih bisa membatalkannya sebelum diteruskan.
+An undo button for AI agent payments. The agent pays on its own through MCP, the USDC is held in a smart
+contract for a waiting period, and the wallet owner can still cancel it before it is released.
 
-Hanya jalan di **Base Sepolia testnet** dengan USDC test.
+Runs only on the **Base Sepolia testnet** with test USDC.
 
-## Jalankan
+## Run it
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
 ```
 
-Tanpa ENV apa pun, aplikasi otomatis jalan di **mode contoh** (data buatan, ada labelnya).
-Mode contoh juga bisa dibuka kapan saja lewat `?mode=contoh`, dan mode asli lewat `?mode=asli`.
-Daftar ENV ada di `.env.example`. Isinya disimpan di GitHub Secrets / Vercel, tidak pernah di-commit.
+With no ENV at all, the app runs in **Demo mode** by itself (made-up data, with a visible label).
+Demo mode can also be opened at any time with `?mode=demo`, and live mode with `?mode=live`.
+The ENV list is in `.env.example`. The values live in GitHub Secrets / Vercel and are never committed.
 
-## Izin bayar otomatis
+## Automatic payment mandate
 
-Pemilik dompet mengatur izin sekali di `/app`: maksimal per pembayaran, batas total, masa tunggu dan lama berlaku.
-Setelah itu agent membayar sendiri lewat MCP tanpa menunggu persetujuan, tapi kontrak menolak apa pun di luar batas,
-dan setiap pembayaran tetap ditahan selama masa tunggu.
+The wallet owner sets up a mandate once in `/app`: max per payment, total limit, waiting period and how long it is valid.
+After that the agent pays on its own through MCP without waiting for approval, but the contract refuses anything outside
+the limits, and every payment is still held for the waiting period.
 
-- Mode asli: MetaMask meminta `approve` USDC ke kontrak (sebesar batas total, kalau izin USDC belum cukup), lalu
-  `createMandate` dengan operator = dompet relayer server. Nomor izin otomatis dipakai di bagian token agent.
-  Daftar izin dibaca dari event `MandateCreated` mulai blok `NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK` (kalau kosong, 9000 blok
-  terakhir). Izin bisa dicabut (`revokeMandate`).
-- Mode contoh: izin disimpan di browser dan batasnya ikut tertulis di token `stp_demo_L…`, jadi server contoh
-  memeriksa batas yang sama.
+- Live mode: MetaMask asks for a USDC `approve` to the contract (for the total limit, if the USDC allowance isn't enough yet),
+  then `createMandate` with operator = the server's relayer wallet. The mandate number is used in the agent token section
+  automatically. Mandates are read from `MandateCreated` events starting at block `NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK`
+  (if empty, the last 9000 blocks). A mandate can be revoked (`revokeMandate`).
+- Demo mode: the mandate is stored in the browser and its limits are written into the `stp_demo_L…` token, so the demo
+  server checks the same limits.
 
-## Masa tunggu
+## Waiting period
 
-Bagian "Masa tunggu" di `/app` menampilkan masa tunggu izin yang dipakai, contoh kapan uang sampai kalau agent membayar
-sekarang, dan semua uang yang sedang ditahan beserta sisa waktunya. Masa tunggu bisa diubah (1 menit untuk mencoba,
-1 jam, 6 jam, 24 jam, 3 hari, 7 hari). Perubahan hanya berlaku untuk pembayaran berikutnya; yang sudah ditahan tetap memakai waktu lamanya, sama
-seperti di kontrak (`releaseAt` dihitung saat `pay`).
+The "Waiting period" section in `/app` shows the waiting period of the mandate in use, an example of when the money
+arrives if the agent pays now, and all the money being held with the time left for each. The waiting period can be
+changed (1 minute to try it, 1 hour, 6 hours, 24 hours, 3 days, 7 days). A change applies only to the next payments;
+the ones already held keep their old time, just like in the contract (`releaseAt` is set at `pay`).
 
-- Mode asli: `updateMandate` dengan batas lain tetap sama (satu konfirmasi MetaMask, gas testnet). Uang yang ditahan
-  dibaca dari event `PaymentHeld` milik dompet ini lalu `getPayment`.
-- Mode contoh: izin di browser diperbarui dan token agent ikut diperbarui otomatis. Data contoh di server memakai bagian
-  acak token sebagai kunci, jadi sisa batas dan pembayaran lama tidak hilang.
+- Live mode: `updateMandate` with the other limits unchanged (one MetaMask confirmation, testnet gas). Held money is
+  read from this wallet's `PaymentHeld` events, then `getPayment`.
+- Demo mode: the mandate in the browser is updated and the agent token is updated with it. The demo data on the server
+  uses the token's random part as its key, so the limit left and old payments are kept.
 
-## Batalkan pembayaran
+## Cancel a payment
 
-Selama masa tunggu, setiap pembayaran yang ditahan punya tombol "Batalkan pembayaran" (di daftar "Sedang ditahan" dan di
-perangko pembayaran agent). Ada satu langkah konfirmasi supaya tidak terpencet tanpa sengaja. Agent tidak punya tool untuk
-membatalkan; hanya pemilik dompet yang bisa.
+During the waiting period, every held payment has a "Cancel payment" button (in the "Held now" list and on the agent
+payment's stamp). There is one confirmation step so it can't be pressed by accident. The agent has no tool to cancel;
+only the wallet owner can.
 
-- Mode asli: MetaMask pemilik memanggil `cancel(paymentId)` langsung ke kontrak (tidak lewat server). USDC kembali ke
-  dompet pemilik dan sisa batas izin bertambah lagi. Kontrak menolak kalau bukan pembayar (`NotOwner`), sudah tidak
-  ditahan (`NotHeld`), atau masa tunggunya habis (`WaitingOver`); pesannya ditampilkan dalam bahasa Indonesia.
-- Mode contoh: `POST /api/demo/cancel` dengan token `stp_demo_…`, aturan sama seperti kontrak, tanpa uang sungguhan.
+- Live mode: the owner's MetaMask calls `cancel(paymentId)` on the contract directly (not through the server). The USDC
+  goes back to the owner's wallet and the mandate's limit left goes up again. The contract refuses if the caller isn't
+  the payer (`NotOwner`), the payment is no longer held (`NotHeld`) or the waiting period is over (`WaitingOver`); the
+  app shows the reason in plain words.
+- Demo mode: `POST /api/demo/cancel` with a `stp_demo_…` token, with the same rules as the contract and no real money.
 
-## Penerusan otomatis
+## Automatic release
 
-Kalau pemilik tidak membatalkan, uang diteruskan sendiri ke penerima setelah masa tunggu habis. Bagian "Penerusan
-otomatis" di `/app` menampilkan alurnya, status penjadwal, dan pembayaran yang sudah diteruskan. Fungsi `release` dan
-`releaseMany` di kontrak boleh dipanggil siapa saja, tapi uangnya hanya bisa ke penerima yang dicatat saat `pay`, dan
-hanya setelah `releaseAt`.
+If the owner doesn't cancel, the money goes to the recipient by itself after the waiting period. The "Automatic release"
+section in `/app` shows the flow, the scheduler status and the payments already released. The contract's `release` and
+`releaseMany` functions may be called by anyone, but the money can only go to the recipient recorded at `pay`, and only
+after `releaseAt`.
 
-- Mode asli: Supabase `pg_cron` + `pg_net` memanggil `POST /api/release` tiap menit dengan header
-  `Authorization: Bearer <CRON_SECRET>`. Rute itu mencari pembayaran yang masa tunggunya habis lalu memanggil
-  `releaseMany` dengan dompet relayer (`RELAYER_PRIVATE_KEY`, perlu sedikit ETH Base Sepolia untuk gas). Setiap putaran
-  dicatat di tabel `stampudu.release_runs` dan putaran terakhir terlihat di `/api/status`.
-  Persiapan: jalankan migrasi `supabase/migrations/20261228000000_stampudu_release_scheduler.sql`, isi `CRON_SECRET`
-  (minimal 16 karakter) di env Vercel, dan simpan dua secret di Supabase Vault: `stampudu_release_url`
-  (`https://<domain>/api/release`) dan `stampudu_cron_secret` (isi sama dengan `CRON_SECRET`). Sambil menunggu
-  penjadwal, pemilik bisa menekan "Teruskan sekarang" di pembayaran yang masa tunggunya sudah habis (MetaMask memanggil
-  `release`).
-- Mode contoh: pembayaran yang masa tunggunya habis ditandai terkirim setiap kali data contoh dibaca. Pilih masa tunggu
-  1 menit untuk melihatnya.
+- Live mode: Supabase `pg_cron` + `pg_net` call `POST /api/release` every minute with the header
+  `Authorization: Bearer <CRON_SECRET>`. That route finds payments whose waiting period is over and calls
+  `releaseMany` with the relayer wallet (`RELAYER_PRIVATE_KEY`, which needs a little Base Sepolia ETH for gas). Each round
+  is logged in the `stampudu.release_runs` table and the last round shows in `/api/status`.
+  Setup: run the migration `supabase/migrations/20261228000000_stampudu_release_scheduler.sql`, set `CRON_SECRET`
+  (at least 16 characters) in the Vercel env, and store two secrets in Supabase Vault: `stampudu_release_url`
+  (`https://<domain>/api/release`) and `stampudu_cron_secret` (the same value as `CRON_SECRET`). While waiting for the
+  scheduler, the owner can press "Release now" on a payment whose waiting period is over (MetaMask calls `release`).
+- Demo mode: payments whose waiting period is over are marked as sent every time the demo data is read. Pick the
+  1 minute waiting period to see it.
 
-## Halaman bisa dibatalkan
+## Cancellable payments page
 
-Halaman `/app/bisa-dibatalkan` (tautannya ada di bagian Masa tunggu) menampilkan semua pembayaran agent yang
-uangnya masih ditahan dan batas batalnya belum lewat: jumlahnya, total USDC, dan batas batal terdekat. Daftarnya
-bisa dicari (catatan atau alamat penerima) dan diurutkan (nominal, waktu bayar, batas batal). Yang batasnya
-kurang dari satu jam ditandai "segera". Tiap baris punya tombol batal dengan konfirmasi yang sama seperti di
-halaman aplikasi. Mode contoh membaca agent contoh; mode asli membaca kontrak di Base Sepolia, dan kalau
-`NEXT_PUBLIC_ESCROW_ADDRESS` kosong halaman ini menjelaskannya dan menawarkan mode contoh.
+The `/app/cancellable` page (linked from the Waiting period section) shows every agent payment whose money is still
+held and whose cancel deadline hasn't passed: the count, the total USDC and the nearest cancel deadline. The list can be
+searched (memo or recipient address) and sorted (amount, payment time, cancel deadline). Payments with less than an
+hour left are marked "soon". Each row has a cancel button with the same confirmation as on the app page. Demo mode
+reads the demo agent; live mode reads the contract on Base Sepolia, and if `NEXT_PUBLIC_ESCROW_ADDRESS` is empty the
+page says so and offers Demo mode.
 
-## Server MCP untuk AI agent
+## MCP server for AI agents
 
-Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.
-Tool: `pay`, `list_payments`, `get_payment`, `get_spending_limit`. Setiap `pay` menahan USDC di kontrak selama masa
-tunggu izin, jadi pemilik dompet masih bisa membatalkannya.
+The address is `/api/mcp` (MCP Streamable HTTP). The agent signs in with the header `Authorization: Bearer <agent token>`.
+Tools: `pay`, `list_payments`, `get_payment`, `get_spending_limit`. Each `pay` holds the USDC in the contract for the
+mandate's waiting period, so the wallet owner can still cancel it.
 
-- Token `stp_demo_…` dibuat di halaman `/app` mode contoh. Datanya karangan, tanpa blockchain.
-- Token `stp_live_…` dibuat setelah pemilik dompet menandatangani pesan di MetaMask (tanpa transaksi, tanpa biaya).
-  Server hanya menyimpan sidik SHA-256 token di Supabase, tabel `stampudu.agent_tokens`
-  (`supabase/migrations/`). Schema `stampudu` perlu ditambahkan di Exposed schemas pada pengaturan API Supabase.
-- Operator di izin harus alamat dompet relayer server (`RELAYER_PRIVATE_KEY`). Alamatnya terlihat di `/api/status`.
+- `stp_demo_…` tokens are created on the `/app` page in Demo mode. The data is made up, with no blockchain.
+- `stp_live_…` tokens are created after the wallet owner signs a message in MetaMask (no transaction, no fee).
+  The server stores only the token's SHA-256 fingerprint in Supabase, table `stampudu.agent_tokens`
+  (`supabase/migrations/`). The `stampudu` schema has to be added to Exposed schemas in Supabase's API settings.
+- The mandate's operator must be the address of the server's relayer wallet (`RELAYER_PRIVATE_KEY`). The address shows
+  in `/api/status`.
 
-Contoh untuk Claude Code:
+Example for Claude Code:
 
 ```bash
 claude mcp add --transport http stampudu https://<domain>/api/mcp --header "Authorization: Bearer <token>"
 ```
 
-## Notifikasi pembayaran agent
+## Agent payment notifications
 
-Di halaman aplikasi ada lonceng di kepala halaman. Setiap kali agent membayar, muncul pemberitahuan di pojok
-layar ("Agent membayar 8,00 USDC") dengan tombol ke halaman bisa dibatalkan, dan lonceng memberi angka merah
-untuk yang belum dibaca. Membuka lonceng menampilkan daftar pembayaran agent terbaru; yang masih ditahan bisa
-langsung dibatalkan dari situ. Bisa juga menyalakan notifikasi browser (izin dari browser), yang muncul selama
-tab Stampudu masih terbuka. Riwayat notifikasi disimpan di browser ini saja. Mode contoh membaca agent contoh
-tiap 4 detik; mode asli membaca event `PaymentHeld` dari kontrak di Base Sepolia tiap 15 detik, dan kalau
-`NEXT_PUBLIC_ESCROW_ADDRESS` kosong atau dompet belum terhubung, lonceng menjelaskannya. Notifikasi saat situs
-ditutup (push atau email) belum ada.
+The app page has a bell in the header. Every time the agent pays, a notice appears in the corner of the screen
+("Agent paid 8.00 USDC") with a button to the cancellable page, and the bell shows a red count of unread ones.
+Opening the bell shows the latest agent payments; the ones still held can be cancelled right there. Browser
+notifications can also be turned on (the browser asks for permission); they appear while the Stampudu tab is open.
+Notification history is stored in this browser only. Demo mode reads the demo agent every 4 seconds; live mode reads
+`PaymentHeld` events from the contract on Base Sepolia every 15 seconds, and if `NEXT_PUBLIC_ESCROW_ADDRESS` is empty or
+no wallet is connected, the bell says so. Notifications while the site is closed (push or email) don't exist yet.
 
-## Riwayat pembayaran dan pembatalan
+## Payment and cancellation history
 
-Halaman `/app/riwayat` (tautannya ada di bagian Masa tunggu dan di lonceng notifikasi) menampilkan semua pembayaran agent,
-dikelompokkan per hari: yang masih ditahan, yang sudah diteruskan ke penerima, dan yang dibatalkan. Di atasnya ada ringkasan
-total per status. Daftarnya bisa disaring menurut status dan dicari (catatan atau alamat penerima). Tiap pembayaran
-menunjukkan jalannya: kapan dibayar agent, lalu kapan dibatalkan atau diteruskan; yang masih ditahan bisa langsung
-dibatalkan. Mode contoh membaca agent contoh; mode asli membaca event `PaymentHeld`, `PaymentCancelled` dan
-`PaymentReleased` dari kontrak di Base Sepolia (dengan tautan transaksi ke BaseScan), dan kalau `NEXT_PUBLIC_ESCROW_ADDRESS`
-kosong halaman ini menjelaskannya dan menawarkan mode contoh.
+The `/app/history` page (linked from the Waiting period section and from the notification bell) shows every agent
+payment, grouped by day: the ones still held, the ones already released to the recipient, and the ones cancelled. A
+summary of the totals per status sits on top. The list can be filtered by status and searched (memo or recipient
+address). Each payment shows its path: when the agent paid, then when it was cancelled or released; the ones still held
+can be cancelled right there. Demo mode reads the demo agent; live mode reads the `PaymentHeld`, `PaymentCancelled` and
+`PaymentReleased` events from the contract on Base Sepolia (with transaction links to BaseScan), and if
+`NEXT_PUBLIC_ESCROW_ADDRESS` is empty the page says so and offers Demo mode.
 
-## Tes
+## Tests
 
 ```bash
-npm test                 # tes unit (vitest); set ANVIL_BIN=path/ke/anvil untuk tes MCP di blockchain lokal
-npm run test:contracts   # tes smart contract (Foundry)
-npm run build && npm run test:e2e   # tes di browser (Playwright, desktop + HP)
-npm run test:mcp-lokal   # klien MCP sungguhan lewat HTTP ke aplikasi mode asli, semuanya di komputer sendiri
+npm test                 # unit tests (vitest); set ANVIL_BIN=path/to/anvil for the MCP tests on a local chain
+npm run test:contracts   # smart contract tests (Foundry)
+npm run build && npm run test:e2e   # browser tests (Playwright, desktop + phone)
+npm run test:mcp-local   # a real MCP client over HTTP to the app in live mode, all on your own machine
 ```
 
-`test:mcp-lokal` menyalakan anvil (blockchain lokal dengan chain id Base Sepolia), memasang kontrak sungguhan dan USDC
-tiruan, menyalakan Supabase tiruan kecil, membangun dan menjalankan aplikasi dalam mode asli (folder build terpisah
-`.next/mcp-lokal`), lalu klien MCP resmi menyambung ke `/api/mcp` seperti AI agent: buat token dengan tanda tangan
-dompet, bayar, batalkan (uang kembali), tunggu masa tunggu lalu penjadwal meneruskan (uang sampai ke penerima), dan
-penolakan batas. Tidak butuh key apa pun: kunci operator diambil dari akun bawaan anvil di memori dan tidak dicetak.
-Butuh `forge build` di `contracts/` dan anvil (`ANVIL_BIN` atau di PATH).
+`test:mcp-local` starts anvil (a local chain with the Base Sepolia chain id), deploys the real contract and a mock USDC,
+starts a small mock Supabase, builds and runs the app in live mode (separate build folder `.next/mcp-local`), then the
+official MCP client connects to `/api/mcp` like an AI agent: create a token with a wallet signature, pay, cancel (the
+money comes back), wait out the waiting period while the scheduler releases it (the money reaches the recipient), and
+limit refusals. It needs no key at all: the operator key is taken from anvil's built-in account in memory and never
+printed. It needs `forge build` in `contracts/` and anvil (`ANVIL_BIN` or on the PATH).
 
-Hasil cek keamanan kontrak ada di `contracts/KEAMANAN.md`.
+The contract security check results are in `contracts/SECURITY.md`.
 
-## Isi repo
+## What's in the repo
 
-- `src/` aplikasi Next.js (App Router, Tailwind CSS v4)
-- `contracts/` smart contract `StampuduEscrow` + tes Foundry
-- `tests/e2e/` tes browser
+- `src/` the Next.js app (App Router, Tailwind CSS v4)
+- `contracts/` the `StampuduEscrow` smart contract + Foundry tests
+- `tests/e2e/` browser tests

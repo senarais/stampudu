@@ -21,53 +21,53 @@ import { useMode } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-/** Di bawah satu jam sebelum batas batal, barisnya ditandai "segera". */
+/** Under one hour before the cancel deadline, the row is marked "soon". */
 const SOON_MS = 60 * 60 * 1000;
 
 type SortKey = "deadline" | "amount" | "paid";
 type Sort = { key: SortKey; desc: boolean };
 
 const SORTS: { key: SortKey; label: string; desc: boolean }[] = [
-  { key: "deadline", label: "Batas batal", desc: false },
-  { key: "amount", label: "Nominal", desc: true },
-  { key: "paid", label: "Dibayar", desc: true },
+  { key: "deadline", label: "Cancel deadline", desc: false },
+  { key: "amount", label: "Amount", desc: true },
+  { key: "paid", label: "Paid", desc: true },
 ];
 
 type Source = {
-  /** null selama dimuat. */
+  /** null while loading. */
   rows: HeldPayment[] | null;
   cancel: (id: string) => Promise<string | null>;
-  /** Pesan kalau data belum bisa dibaca (misalnya ENV kosong), atau null. */
+  /** A message when the data can't be read yet (for example empty ENV), or null. */
   blocked: React.ReactNode | null;
   error: string | null;
 };
 
 /**
- * Halaman "Bisa dibatalkan" (Checklist 7): semua pembayaran agent yang uangnya masih ditahan dan batas batalnya belum
- * lewat, di satu tempat. Bisa diurutkan dan dicari, dan tiap baris punya tombol batal yang sama dengan di halaman aplikasi.
+ * The "Cancellable" page: every agent payment whose money is still held and whose cancel deadline hasn't passed,
+ * in one place. It can be sorted and searched, and each row has the same cancel button as on the app page.
  */
 export function CancellablePage() {
   const { mode, ready } = useMode();
   return (
     <div>
       <Link href="/app" className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
-        <ArrowLeft size={14} /> Kembali ke aplikasi
+        <ArrowLeft size={14} /> Back to the app
       </Link>
       <p className="mt-6 flex items-center gap-2 text-sm font-medium text-red">
-        <Undo2 size={16} /> Bisa dibatalkan
+        <Undo2 size={16} /> Cancellable
       </p>
-      <h1 className="mt-1 font-wide text-4xl font-extrabold tracking-tight">Pembayaran yang masih bisa dibatalkan</h1>
+      <h1 className="mt-1 font-wide text-4xl font-extrabold tracking-tight">Payments you can still cancel</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
-        Semua uang dari agent yang masih ditahan. Setelah batas batalnya lewat, uangnya diteruskan ke penerima dan barisnya
-        hilang dari sini.
-        {ready && mode === "demo" && " Kamu sedang melihat data contoh."}
+        All agent money that is still held. Once its cancel deadline passes, the money goes to the recipient and the row
+        leaves this list.
+        {ready && mode === "demo" && " You are looking at demo data."}
       </p>
       <div className="mt-8">{!ready ? <div className="h-72 animate-pulse rounded-[var(--radius-btn)] bg-surface" /> : mode === "demo" ? <DemoList /> : <RealList />}</div>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ sumber data
+// ------------------------------------------------------------------ data sources
 
 function useReloadOnChange(load: () => void) {
   useEffect(() => {
@@ -98,11 +98,11 @@ function DemoList() {
   if (agentRaw === undefined) return <div className="h-72 animate-pulse rounded-[var(--radius-btn)] bg-surface" />;
   const blocked = token ? null : (
     <>
-      <p className="font-medium">Belum ada agent contoh.</p>
+      <p className="font-medium">No demo agent yet.</p>
       <p className="mt-1 text-sm text-ink-soft">
-        Buat token agent di bagian &quot;Hubungkan AI agent lewat MCP&quot; di halaman aplikasi, lalu coba bayar sebagai agent.
+        Create an agent token in the &quot;Connect an AI agent through MCP&quot; section on the app page, then try paying as the agent.
       </p>
-      <Link href="/app" className={buttonClass("secondary", "md", "mt-4")}>Ke halaman aplikasi</Link>
+      <Link href="/app" className={buttonClass("secondary", "md", "mt-4")}>Go to the app page</Link>
     </>
   );
   return <ListView source={{ rows, cancel, blocked, error: null }} />;
@@ -125,7 +125,7 @@ function RealList() {
       setError(null);
     } catch {
       setRows([]);
-      setError("Pembayaran yang ditahan belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
+      setError("Held payments couldn't be read from Base Sepolia. Try reloading the page.");
     }
   }, [publicClient, escrowAddress, escrowDeployBlock, address]);
   useEffect(() => {
@@ -136,16 +136,16 @@ function RealList() {
   if (!escrowAddress) {
     return (
       <Blocked testId="list-not-ready">
-        <p className="font-medium">Daftar asli belum bisa dibaca.</p>
-        <p className="mt-1 text-sm text-ink-soft">Pengaturan yang masih kosong: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
-        <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Coba di mode contoh</Button>
+        <p className="font-medium">The live list can't be read yet.</p>
+        <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
+        <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Try it in demo mode</Button>
       </Blocked>
     );
   }
   if (!connected) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-ink-soft">Hubungkan MetaMask di Base Sepolia untuk melihat pembayaranmu.</p>
+        <p className="text-sm text-ink-soft">Connect MetaMask on Base Sepolia to see your payments.</p>
         <WalletPanel />
       </div>
     );
@@ -161,7 +161,7 @@ function Blocked({ children, testId }: { children: React.ReactNode; testId: stri
   );
 }
 
-// ------------------------------------------------------------------ tampilan daftar
+// ------------------------------------------------------------------ list view
 
 function ListView({ source }: { source: Source }) {
   const now = useNow(1000);
@@ -187,13 +187,13 @@ function ListView({ source }: { source: Source }) {
   return (
     <div data-testid="cancellable-list">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Bisa dibatalkan">
+        <Stat label="Cancellable">
           <span className="font-wide text-3xl font-extrabold tabular-nums" data-testid="cancellable-count">
             {source.rows === null ? "…" : open.length}
           </span>
-          <span className="text-sm text-ink-soft">pembayaran</span>
+          <span className="text-sm text-ink-soft">{open.length === 1 ? "payment" : "payments"}</span>
         </Stat>
-        <Stat label="Total uang yang ditahan">
+        <Stat label="Total money held">
           <NumberTicker
             key={total.toString()}
             value={Number(total) / 1_000_000}
@@ -204,7 +204,7 @@ function ListView({ source }: { source: Source }) {
           />
           <span className="text-sm text-ink-soft">USDC</span>
         </Stat>
-        <Stat label="Batas batal terdekat">
+        <Stat label="Nearest cancel deadline">
           <span className="font-wide text-2xl font-extrabold tabular-nums" data-testid="cancellable-nearest">
             {nearest && now ? formatDuration((nearest.releaseAt - now) / 1000) : "–"}
           </span>
@@ -213,19 +213,19 @@ function ListView({ source }: { source: Source }) {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <label className="relative min-w-0 flex-1 basis-60">
-          <span className="sr-only">Cari catatan atau alamat penerima</span>
+          <span className="sr-only">Search notes or recipient addresses</span>
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari catatan atau alamat penerima"
+            placeholder="Search notes or recipient addresses"
             className="h-10 w-full rounded-[var(--radius-btn)] border border-line bg-surface pr-3 pl-9 text-sm outline-none focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/30"
             data-testid="cancellable-search"
           />
         </label>
-        <div className="flex items-center gap-1 md:hidden" role="group" aria-label="Urutkan">
-          <span className="mr-1 text-xs text-ink-soft">Urutkan:</span>
+        <div className="flex items-center gap-1 md:hidden" role="group" aria-label="Sort">
+          <span className="mr-1 text-xs text-ink-soft">Sort:</span>
           {SORTS.map((s) => (
             <SortButton key={s.key} def={s} sort={sort} onSort={setSort} />
           ))}
@@ -235,32 +235,32 @@ function ListView({ source }: { source: Source }) {
       {source.error && <p className="mt-3 text-sm text-red" role="alert">{source.error}</p>}
 
       <div className="mt-4 overflow-hidden rounded-[var(--radius-btn)] border border-line bg-surface">
-        {/* Kepala kolom di layar lebar, dengan tombol urut ala Kibo UI Table. */}
+        {/* Column headers on wide screens, with sort buttons in the style of Kibo UI Table. */}
         <div
           className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_auto] items-center gap-4 border-b border-line bg-paper px-4 py-2 text-xs text-ink-soft md:grid"
           role="group"
-          aria-label="Urutkan"
+          aria-label="Sort"
         >
           <SortButton def={SORTS[1]} sort={sort} onSort={setSort} />
-          <span>Catatan dan penerima</span>
+          <span>Note and recipient</span>
           <SortButton def={SORTS[2]} sort={sort} onSort={setSort} />
           <SortButton def={SORTS[0]} sort={sort} onSort={setSort} />
-          <span className="w-[200px] text-right">Aksi</span>
+          <span className="w-[200px] text-right">Action</span>
         </div>
 
         {source.rows === null ? (
           <div className="h-40 animate-pulse bg-paper" />
         ) : shown.length === 0 ? (
           <div className="p-8 text-center" data-testid="cancellable-empty">
-            <p className="font-medium">{open.length === 0 ? "Tidak ada pembayaran yang bisa dibatalkan sekarang." : "Tidak ada yang cocok dengan pencarianmu."}</p>
+            <p className="font-medium">{open.length === 0 ? "No payments can be cancelled right now." : "Nothing matches your search."}</p>
             <p className="mt-1 text-sm text-ink-soft">
               {open.length === 0
-                ? "Begitu agent membayar, uangnya muncul di sini selama masa tunggu."
-                : "Coba kata lain, atau kosongkan pencarian."}
+                ? "As soon as the agent pays, the money shows up here during the waiting period."
+                : "Try other words, or clear the search."}
             </p>
           </div>
         ) : (
-          <div role="list" aria-label="Pembayaran yang bisa dibatalkan">
+          <div role="list" aria-label="Payments you can cancel">
             {shown.map((p, i) => (
               <BlurFade key={p.id} delay={Math.min(i, 8) * 0.05} inView>
                 <Row p={p} now={now} onCancel={source.cancel} />
@@ -282,7 +282,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Tombol urut yang mengikuti bentuk kepala kolom Kibo UI Table: panah naik, turun, atau belum diurutkan. */
+/** A sort button following the Kibo UI Table column header: arrow up, down, or not sorted. */
 function SortButton({ def, sort, onSort }: { def: (typeof SORTS)[number]; sort: Sort; onSort: (s: Sort) => void }) {
   const active = sort.key === def.key;
   const Icon = !active ? ChevronsUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon;
@@ -305,7 +305,7 @@ function SortButton({ def, sort, onSort }: { def: (typeof SORTS)[number]; sort: 
 }
 
 function when(ms: number) {
-  return new Date(ms).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function Row({ p, now, onCancel }: { p: HeldPayment; now: number | null; onCancel: (id: string) => Promise<string | null> }) {
@@ -323,16 +323,16 @@ function Row({ p, now, onCancel }: { p: HeldPayment; now: number | null; onCance
         <span className="text-xs text-ink-soft">USDC</span>
       </p>
       <p className="order-first col-span-2 min-w-0 md:order-none md:col-span-1">
-        <span className="block truncate text-sm font-medium">{p.note || "Tanpa catatan"}</span>
-        <span className="block font-mono text-xs text-ink-soft">ke {shortAddress(p.recipient)}</span>
+        <span className="block truncate text-sm font-medium">{p.note || "No note"}</span>
+        <span className="block font-mono text-xs text-ink-soft">to {shortAddress(p.recipient)}</span>
       </p>
       <p className="hidden text-xs text-ink-soft md:block">{when(p.createdAt)}</p>
       <p className="text-right text-xs md:text-left">
         <span className={cn("block font-medium tabular-nums", soon ? "text-red" : "text-ink")} data-testid="row-left">
-          {left === null ? "…" : `sisa ${formatDuration(left / 1000)}`}
-          {soon && <span className="ml-1.5 rounded-full bg-red-soft px-1.5 py-0.5 text-[10px] font-semibold">segera</span>}
+          {left === null ? "…" : `${formatDuration(left / 1000)} left`}
+          {soon && <span className="ml-1.5 rounded-full bg-red-soft px-1.5 py-0.5 text-[10px] font-semibold">soon</span>}
         </span>
-        <span className="block text-ink-soft">sampai {when(p.releaseAt)}</span>
+        <span className="block text-ink-soft">until {when(p.releaseAt)}</span>
       </p>
       <CancelControl
         compact

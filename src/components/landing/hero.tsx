@@ -19,10 +19,10 @@ const clock = (total: number) => {
 };
 const words = (s: number) => {
   const h = Math.floor(s / 3600);
-  return h > 0 ? `${h} jam lagi` : `${Math.max(1, Math.ceil(s / 60))} menit lagi`;
+  return h > 0 ? `in ${h} h` : `in ${Math.max(1, Math.ceil(s / 60))} min`;
 };
 
-const TITLE = "Tombol undo untuk pembayaran AI agent.".split(" ");
+const TITLE = "An undo button for AI agent payments.".split(" ");
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -34,7 +34,7 @@ export function Hero() {
 
   const paint = useCallback((v: number) => root.current?.style.setProperty("--p", v.toFixed(4)), []);
 
-  /** Gerakkan matahari dari posisi sekarang ke `to`. Langsung lompat kalau pengunjung minta gerak dikurangi. */
+  /** Moves the sun from where it is now to `to`. Jumps straight there when the visitor asks for reduced motion. */
   const glide = useCallback(
     (from: number, to: number, duration = 1.1) => {
       motion.current?.stop();
@@ -81,8 +81,8 @@ export function Hero() {
         value={Math.round(p * 1000)}
         disabled={status !== "held"}
         onChange={(e) => seek(Number(e.target.value) / 1000)}
-        aria-label="Majukan waktu tunggu pembayaran contoh"
-        aria-valuetext={status === "held" ? `Diteruskan ${words(left)}` : status === "released" ? "Sudah diteruskan" : "Dibatalkan"}
+        aria-label="Move the demo payment's waiting time forward"
+        aria-valuetext={status === "held" ? `Released ${words(left)}` : status === "released" ? "Released" : "Cancelled"}
       />
       <Sky status={status} />
 
@@ -96,18 +96,18 @@ export function Hero() {
           ))}
         </h1>
         <p className="lp-lead mt-5 max-w-[54ch] !text-[#d5d6e6]">
-          Agent kamu bayar sendiri lewat MCP. Uangnya ditahan dulu, jadi masih bisa kamu tarik sebelum diteruskan.
+          Your agent pays by itself through MCP. The money is held first, so you can still pull it back before it's released.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-2 sm:gap-3">
-          <Link href="/app?mode=contoh" className="lp-pill lp-pill-solid">Coba mode contoh</Link>
-          <Link href="/#cara-kerja" className="lp-pill">Lihat cara kerja</Link>
+          <Link href="/app?mode=demo" className="lp-pill lp-pill-solid">Try demo mode</Link>
+          <Link href="/#how-it-works" className="lp-pill">See how it works</Link>
         </div>
       </div>
 
       <div className="relative flex flex-col items-center px-5 pb-6 pt-24 text-center md:pt-[76px]" data-testid="stamp" data-status={status}>
         <div className="lp-ends lp-small">
-          <span>Agent membayar</span>
-          <span>Toko menerima</span>
+          <span>Agent pays</span>
+          <span>Shop receives</span>
         </div>
 
         <div key={status} className="lp-swap flex min-h-[236px] flex-col items-center md:min-h-[250px]">
@@ -116,41 +116,41 @@ export function Hero() {
           </p>
           {status === "held" && (
             <>
-              <p className="mt-4 text-ink-soft">Agen Belanja membayar toko alat tulis untuk kertas A4 dan tinta (contoh)</p>
+              <p className="mt-4 text-ink-soft">Shopping agent pays the stationery shop for A4 paper and ink (demo)</p>
               <div className="mt-6 flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
                 <p className="text-left">
-                  Ditahan{" "}
+                  Held for{" "}
                   <span className="tabular-nums text-ink" data-testid="countdown">
-                    {now === null ? "sampai besok" : `${clock(left)} lagi`}
+                    {now === null ? "until tomorrow" : `${clock(left)} more`}
                   </span>
                 </p>
                 <button type="button" className="lp-pill" onClick={cancel} data-testid="cancel-button">
-                  Batalkan pembayaran
+                  Cancel payment
                 </button>
               </div>
-              <p className="lp-small mt-6 text-ink-soft">Geser matahari di atas buat majukan waktunya.</p>
+              <p className="lp-small mt-6 text-ink-soft">Drag the sun above to move time forward.</p>
             </>
           )}
           {status === "cancelled" && (
             <>
               <p className="mt-4 max-w-[44ch] text-ink-soft">
-                <span className="text-ink">Dibatalkan.</span> Uangnya kembali ke dompet kamu, toko belum menerima apa-apa.
+                <span className="text-ink">Cancelled.</span> The money is back in your wallet, and the shop got nothing.
               </p>
-              <button type="button" className="lp-pill mt-6" onClick={again}>Ulangi contoh</button>
+              <button type="button" className="lp-pill mt-6" onClick={again}>Replay demo</button>
             </>
           )}
           {status === "released" && (
             <>
               <p className="mt-4 max-w-[44ch] text-ink-soft">
-                <span className="text-ink">Diteruskan.</span> Masa tunggu habis dan tidak dibatalkan, jadi uangnya otomatis
-                sampai ke toko.
+                <span className="text-ink">Released.</span> The waiting period ended without a cancel, so the money reached
+                the shop by itself.
               </p>
-              <button type="button" className="lp-pill mt-6" onClick={again}>Ulangi contoh</button>
+              <button type="button" className="lp-pill mt-6" onClick={again}>Replay demo</button>
             </>
           )}
         </div>
         <p className="sr-only" role="status">
-          {status === "cancelled" ? "Pembayaran contoh dibatalkan" : status === "released" ? "Pembayaran contoh diteruskan" : ""}
+          {status === "cancelled" ? "Demo payment cancelled" : status === "released" ? "Demo payment released" : ""}
         </p>
       </div>
     </section>

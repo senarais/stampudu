@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Waktu sekarang (ms) yang diperbarui tiap `intervalMs`. Null sebelum halaman jalan di browser. */
+/** The current time (ms), updated every `intervalMs`. Null before the page runs in the browser. */
 export function useNow(intervalMs = 1000): number | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {

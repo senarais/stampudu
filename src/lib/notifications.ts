@@ -1,9 +1,9 @@
 import type { AgentPayment } from "@/lib/held-payments";
 
-/** Satu notifikasi "agent membayar", disimpan di localStorage per dompet atau per token contoh. */
+/** One "agent paid" notification, stored in localStorage per wallet or per demo token. */
 export type PaymentNotice = {
   id: string;
-  /** Nominal dalam satuan terkecil USDC, sebagai teks supaya bisa disimpan sebagai JSON. */
+  /** Amount in USDC's smallest unit, as text so it can be stored as JSON. */
   amount: string;
   recipient: string;
   note: string;
@@ -14,11 +14,11 @@ export type PaymentNotice = {
 
 export type NoticeStore = {
   items: PaymentNotice[];
-  /** Kapan dompet atau token ini mulai diawasi. Pembayaran sebelum waktu ini masuk sebagai riwayat yang sudah dibaca. */
+  /** When watching this wallet or token started. Payments before this time count as already-read history. */
   since: number;
 };
 
-/** Batas jumlah notifikasi yang disimpan. */
+/** How many notifications are kept. */
 export const MAX_NOTICES = 50;
 
 export function parseStore(raw: string | null | undefined): NoticeStore | null {
@@ -32,10 +32,10 @@ export function parseStore(raw: string | null | undefined): NoticeStore | null {
 }
 
 /**
- * Gabungkan pembayaran terbaru ke daftar notifikasi.
- * - Pembayaran yang dibuat sebelum pengawasan dimulai (`since`) masuk sebagai riwayat yang sudah dibaca, supaya membuka
- *   aplikasi pertama kali tidak memunculkan tumpukan notifikasi lama.
- * - Pembayaran lain yang belum pernah terlihat jadi notifikasi baru (belum dibaca) dan dikembalikan di `fresh`.
+ * Merges the latest payments into the notification list.
+ * - Payments made before watching started (`since`) count as already-read history, so opening
+ *   the app for the first time doesn't bring up a pile of old notifications.
+ * - Other payments not seen before become new (unread) notifications and are returned in `fresh`.
  */
 export function mergeNotices(prev: NoticeStore | null, payments: AgentPayment[], now: number): { store: NoticeStore; fresh: PaymentNotice[] } {
   const since = prev?.since ?? now;

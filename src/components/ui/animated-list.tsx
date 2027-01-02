@@ -1,5 +1,5 @@
-// Diambil dari Magic UI "Animated List" (MIT): https://magicui.design/docs/components/animated-list
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/animated-list.tsx
+// Taken from Magic UI "Animated List" (MIT): https://magicui.design/docs/components/animated-list
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/animated-list.tsx
 "use client"
 
 import React, {

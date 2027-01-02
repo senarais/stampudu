@@ -25,12 +25,12 @@ import { cn } from "@/lib/utils";
 
 export const DEMO_MANDATE_KEY = "stampudu-demo-mandate";
 export const DEMO_AGENT_KEY = "stampudu-demo-agent";
-/** Nomor izin asli yang dipilih untuk dipakai agent. */
+/** The live mandate number picked for the agent to use. */
 export const REAL_MANDATE_KEY = "stampudu-real-mandate";
 
 /**
- * Bagian "Izin bayar otomatis" (Checklist 3): pemilik sekali mengatur batas, lalu agent boleh membayar sendiri
- * di dalam batas itu tanpa menunggu persetujuan tiap pembayaran. Uangnya tetap ditahan selama masa tunggu.
+ * The "Automatic payment mandate" section: the owner sets limits once, then the agent may pay by itself
+ * within them without waiting for approval of each payment. The money is still held during the waiting period.
  */
 export function MandatePanel() {
   const { mode, ready } = useMode();
@@ -50,19 +50,19 @@ function Heading({ demo }: { demo: boolean }) {
   return (
     <div className="max-w-2xl">
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
-        <Zap size={16} /> Izin bayar otomatis
+        <Zap size={16} /> Automatic payment mandate
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">Agent bayar sendiri, kamu yang pasang batasnya</h2>
+      <h2 className="mt-1 font-wide text-2xl font-bold">The agent pays by itself, you set the limits</h2>
       <p className="mt-2 text-ink-soft">
-        Atur batasnya sekali. Setelah itu agent langsung membayar tanpa menunggu persetujuanmu, tapi tidak bisa melewati
-        batas ini, dan setiap pembayaran tetap ditahan selama masa tunggu supaya masih bisa kamu batalkan.
-        {demo && " Di mode contoh izinnya hanya disimpan di browser ini."}
+        Set the limits once. After that the agent pays right away without waiting for your approval, but it can't go past
+        these limits, and every payment is still held for the waiting period so you can still cancel it.
+        {demo && " In demo mode the mandate is only stored in this browser."}
       </p>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ form (dipakai dua mode)
+// ------------------------------------------------------------------ form (used by both modes)
 
 type FormState = { perPayment: string; total: string; delaySeconds: number; days: number };
 const DEFAULT_FORM: FormState = { perPayment: "25", total: "100", delaySeconds: 24 * 60 * 60, days: 30 };
@@ -102,14 +102,14 @@ function MandateForm({
           <div className="grid content-start gap-4">
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="mandate-per">
-                Maks per bayar
+                Max per payment
                 <span className="relative">
                   <input id="mandate-per" inputMode="decimal" className={cn(inputClass, "pr-14")} value={form.perPayment} onChange={(e) => set({ perPayment: e.target.value })} />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft">USDC</span>
                 </span>
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="mandate-total">
-                Batas total
+                Total limit
                 <span className="relative">
                   <input id="mandate-total" inputMode="decimal" className={cn(inputClass, "pr-14")} value={form.total} onChange={(e) => set({ total: e.target.value })} />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft">USDC</span>
@@ -117,7 +117,7 @@ function MandateForm({
               </label>
             </div>
             <div>
-              <p className="text-sm font-medium" id="mandate-days-label">Izin berlaku selama</p>
+              <p className="text-sm font-medium" id="mandate-days-label">Mandate valid for</p>
               <Choicebox
                 aria-labelledby="mandate-days-label"
                 className="mt-1.5 grid-cols-3"
@@ -135,7 +135,7 @@ function MandateForm({
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium" id="mandate-delay-label">Masa tunggu sebelum uang diteruskan</p>
+            <p className="text-sm font-medium" id="mandate-delay-label">Waiting period before the money is released</p>
             <Choicebox
               aria-labelledby="mandate-delay-label"
               className="mt-1.5 grid-cols-2"
@@ -165,13 +165,13 @@ function MandateForm({
   );
 }
 
-// ------------------------------------------------------------------ ringkasan izin
+// ------------------------------------------------------------------ mandate summary
 
 type MandateView = MandateLimits & { id: string; spent?: bigint; active: boolean };
 
 function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: number; actions?: React.ReactNode; highlight?: boolean }) {
   const expired = m.expiresAt * 1000 <= now;
-  const state = !m.active ? "Dicabut" : expired ? "Kedaluwarsa" : "Aktif";
+  const state = !m.active ? "Revoked" : expired ? "Expired" : "Active";
   const used = m.spent ?? null;
   const pct = used != null && m.totalLimit > BigInt(0) ? Number((used * BigInt(1000)) / m.totalLimit) / 10 : null;
   return (
@@ -181,11 +181,11 @@ function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: n
       data-mandate-id={m.id}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="font-wide text-lg font-bold">Izin #{m.id}</p>
+        <p className="font-wide text-lg font-bold">Mandate #{m.id}</p>
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-xs font-medium",
-            state === "Aktif" ? "bg-green-soft text-green" : "bg-red-soft text-red",
+            state === "Active" ? "bg-green-soft text-green" : "bg-red-soft text-red",
           )}
           data-testid="mandate-state"
         >
@@ -194,10 +194,10 @@ function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: n
         <div className="ml-auto flex gap-2">{actions}</div>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-        <Fact icon={<Wallet size={14} />} label="Maks per bayar" value={`${formatUsdc(m.maxPerPayment)} USDC`} />
-        <Fact icon={<ShieldCheck size={14} />} label="Batas total" value={`${formatUsdc(m.totalLimit)} USDC`} />
-        <Fact icon={<Hourglass size={14} />} label="Masa tunggu" value={delayLabel(m.delaySeconds)} />
-        <Fact icon={<CalendarClock size={14} />} label="Berlaku sampai" value={new Date(m.expiresAt * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} />
+        <Fact icon={<Wallet size={14} />} label="Max per payment" value={`${formatUsdc(m.maxPerPayment)} USDC`} />
+        <Fact icon={<ShieldCheck size={14} />} label="Total limit" value={`${formatUsdc(m.totalLimit)} USDC`} />
+        <Fact icon={<Hourglass size={14} />} label="Waiting period" value={delayLabel(m.delaySeconds)} />
+        <Fact icon={<CalendarClock size={14} />} label="Valid until" value={new Date(m.expiresAt * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })} />
       </dl>
       {pct != null && used != null && (
         <div className="mt-3">
@@ -205,7 +205,7 @@ function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: n
             <div className="h-full rounded-full bg-blue" style={{ width: `${Math.min(100, pct)}%` }} />
           </div>
           <p className="mt-1 text-xs text-ink-soft">
-            Terpakai {formatUsdc(used)} dari {formatUsdc(m.totalLimit)} USDC
+            Used {formatUsdc(used)} of {formatUsdc(m.totalLimit)} USDC
           </p>
         </div>
       )}
@@ -231,7 +231,7 @@ export function useClock(intervalMs = 30_000) {
   return now;
 }
 
-// ------------------------------------------------------------------ mode contoh
+// ------------------------------------------------------------------ demo mode
 
 function DemoMandate() {
   const wallet = useDemoWallet();
@@ -245,7 +245,7 @@ function DemoMandate() {
   const save = (limits: MandateLimits) => {
     const nextId = mandate ? String(Number(mandate.id) + 1) : "1";
     setRaw(JSON.stringify(toStored(nextId, limits)));
-    // Token agent lama membawa batas lama, jadi dibuat ulang setelah izin berubah.
+    // An old agent token carries the old limits, so it is made again after the mandate changes.
     writeStored(DEMO_AGENT_KEY, null);
     setEditing(false);
   };
@@ -265,26 +265,26 @@ function DemoMandate() {
             highlight
             actions={
               <>
-                <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>Ubah batas</Button>
-                <Button variant="danger" size="sm" onClick={revoke} data-testid="mandate-revoke">Cabut izin</Button>
+                <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>Change limits</Button>
+                <Button variant="danger" size="sm" onClick={revoke} data-testid="mandate-revoke">Revoke mandate</Button>
               </>
             }
           />
           <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-soft">
             <Check size={16} className="mt-px shrink-0 text-green" />
-            Izin aktif. Agent sekarang bisa membayar sendiri lewat MCP di dalam batas ini, tanpa menunggu kamu.
+            The mandate is active. The agent can now pay by itself through MCP within these limits, without waiting for you.
           </p>
         </div>
       ) : (
         <MandateForm
           disabled={!wallet.address}
-          submitLabel={mandate ? "Simpan batas baru" : "Aktifkan izin contoh"}
+          submitLabel={mandate ? "Save new limits" : "Turn on demo mandate"}
           onSubmit={save}
           footer={
             !wallet.address ? (
-              <p className="text-sm text-ink-soft">Hubungkan dompet contoh di bagian atas dulu.</p>
+              <p className="text-sm text-ink-soft">Connect the demo wallet at the top first.</p>
             ) : editing ? (
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Batal</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
             ) : null
           }
         />
@@ -293,7 +293,7 @@ function DemoMandate() {
   );
 }
 
-// ------------------------------------------------------------------ mode asli
+// ------------------------------------------------------------------ live mode
 
 export type ServerStatus = { ready: boolean; missing: string[]; operator: string | null };
 type Step = "idle" | "approve" | "create" | "done";
@@ -353,7 +353,7 @@ function RealMandate() {
       setMandates(rows.filter((r) => !server?.operator || r.operator.toLowerCase() === server.operator.toLowerCase()));
     } catch {
       setMandates([]);
-      setError("Daftar izin belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
+      setError("The mandate list couldn't be read from Base Sepolia. Try reloading the page.");
     }
   }, [publicClient, escrowAddress, address, escrowDeployBlock, server?.operator]);
 
@@ -381,7 +381,7 @@ function RealMandate() {
           chainId: baseSepolia.id,
         });
         const r = await publicClient.waitForTransactionReceipt({ hash });
-        if (r.status !== "success") throw new Error("approve gagal");
+        if (r.status !== "success") throw new Error("approve failed");
       }
       setStep("create");
       const hash = await writeContractAsync({
@@ -392,7 +392,7 @@ function RealMandate() {
         chainId: baseSepolia.id,
       });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
-      if (receipt.status !== "success") throw new Error("createMandate gagal");
+      if (receipt.status !== "success") throw new Error("createMandate failed");
       const [ev] = parseEventLogs({ abi: escrowAbi, eventName: "MandateCreated", logs: receipt.logs });
       if (ev) setSelected(ev.args.mandateId.toString());
       setStep("done");
@@ -436,12 +436,12 @@ function RealMandate() {
       <Shell>
         <Heading demo={false} />
         <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="mandate-not-ready">
-          <p className="font-medium">Izin bayar otomatis asli belum bisa dibuat.</p>
+          <p className="font-medium">A live automatic payment mandate can't be created yet.</p>
           <p className="mt-1 text-sm text-ink-soft">
-            Pengaturan yang masih kosong: {missing.length ? missing.join(", ") : "tidak terbaca"}. Sambil menunggu, coba
-            alurnya di mode contoh.
+            Settings still empty: {missing.length ? missing.join(", ") : "unreadable"}. Meanwhile, try
+            the flow in demo mode.
           </p>
-          <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Coba di mode contoh</Button>
+          <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Try it in demo mode</Button>
         </div>
       </Shell>
     );
@@ -465,12 +465,12 @@ function RealMandate() {
                 m.active && m.expiresAt * 1000 > now ? (
                   <>
                     {selected === m.id ? (
-                      <span className="self-center text-xs font-medium text-blue">Dipakai agent</span>
+                      <span className="self-center text-xs font-medium text-blue">Used by the agent</span>
                     ) : (
-                      <Button variant="secondary" size="sm" onClick={() => setSelected(m.id)}>Pakai untuk agent</Button>
+                      <Button variant="secondary" size="sm" onClick={() => setSelected(m.id)}>Use for the agent</Button>
                     )}
                     <Button variant="danger" size="sm" disabled={revoking === m.id} onClick={() => revoke(m.id)}>
-                      {revoking === m.id ? "Mencabut…" : "Cabut izin"}
+                      {revoking === m.id ? "Revoking…" : "Revoke mandate"}
                     </Button>
                   </>
                 ) : null
@@ -483,22 +483,22 @@ function RealMandate() {
         disabled={!connected}
         busy={step === "approve" || step === "create"}
         submitLabel={
-          step === "approve" ? "Setujui USDC di MetaMask…" : step === "create" ? "Buat izin di MetaMask…" : "Buat izin di MetaMask"
+          step === "approve" ? "Approve USDC in MetaMask…" : step === "create" ? "Create mandate in MetaMask…" : "Create mandate in MetaMask"
         }
         onSubmit={create}
         footer={
           !connected ? (
-            <p className="text-sm text-ink-soft">Hubungkan MetaMask di Base Sepolia di bagian atas dulu.</p>
+            <p className="text-sm text-ink-soft">Connect MetaMask on Base Sepolia at the top first.</p>
           ) : (
             <p className="text-[13px] text-ink-soft">
-              MetaMask bisa meminta dua konfirmasi: izin USDC untuk kontrak Stampudu, lalu izin bayar otomatis untuk
-              operator {shortAddress(server.operator)}. Biayanya hanya gas testnet.
+              MetaMask may ask for two confirmations: a USDC allowance for the Stampudu contract, then the automatic payment
+              mandate for operator {shortAddress(server.operator)}. The only cost is testnet gas.
             </p>
           )
         }
       />
       {step === "done" && !error && (
-        <p className="mt-3 text-sm text-green" data-testid="mandate-created">Izin dibuat dan dipilih untuk agent di bawah.</p>
+        <p className="mt-3 text-sm text-green" data-testid="mandate-created">Mandate created and picked for the agent below.</p>
       )}
       {error && <p className="mt-3 text-sm text-red" role="alert">{error}</p>}
     </Shell>
@@ -507,8 +507,8 @@ function RealMandate() {
 
 export function friendly(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/rejected|denied|4001/i.test(msg)) return "Permintaan ditolak di MetaMask. Tidak ada yang berubah.";
-  if (/insufficient funds|gas/i.test(msg)) return "ETH test untuk gas di Base Sepolia belum cukup.";
-  if (/BadLimits|BadDelay/.test(msg)) return "Batasnya ditolak kontrak. Cek lagi angkanya.";
-  return "Transaksi belum berhasil. Coba lagi.";
+  if (/rejected|denied|4001/i.test(msg)) return "The request was rejected in MetaMask. Nothing changed.";
+  if (/insufficient funds|gas/i.test(msg)) return "Not enough test ETH for gas on Base Sepolia.";
+  if (/BadLimits|BadDelay/.test(msg)) return "The contract refused the limits. Check the numbers again.";
+  return "The transaction didn't go through. Try again.";
 }

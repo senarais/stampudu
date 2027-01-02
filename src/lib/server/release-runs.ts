@@ -1,4 +1,4 @@
-/** Catatan tiap putaran penjadwal, supaya halaman bisa menunjukkan kapan penerusan otomatis terakhir jalan. */
+/** A record of each scheduler run, so the page can show when automatic release last ran. */
 export type ReleaseRun = {
   ran_at: string;
   checked: number;
@@ -22,7 +22,7 @@ export class MemoryReleaseRunStore implements ReleaseRunStore {
   }
 }
 
-/** Tabel stampudu.release_runs, hanya lewat service role (tidak ada policy untuk publik). */
+/** Table stampudu.release_runs, service role only (no public policy). */
 export class SupabaseReleaseRunStore implements ReleaseRunStore {
   constructor(
     private url: string,
@@ -45,7 +45,7 @@ export class SupabaseReleaseRunStore implements ReleaseRunStore {
       headers: { ...this.headers(true), Prefer: "return=minimal" },
       body: JSON.stringify(run),
     });
-    if (!res.ok) throw new Error(`Supabase menolak menyimpan catatan penjadwal (status ${res.status})`);
+    if (!res.ok) throw new Error(`Supabase refused to save the scheduler record (status ${res.status})`);
   }
 
   async latest() {
@@ -53,7 +53,7 @@ export class SupabaseReleaseRunStore implements ReleaseRunStore {
       `${this.url.replace(/\/$/, "")}/rest/v1/release_runs?select=ran_at,checked,released,tx_hash,error&order=ran_at.desc&limit=1`,
       { headers: this.headers(), cache: "no-store", signal: AbortSignal.timeout(4000) },
     );
-    if (!res.ok) throw new Error(`Supabase menolak membaca catatan penjadwal (status ${res.status})`);
+    if (!res.ok) throw new Error(`Supabase refused to read the scheduler record (status ${res.status})`);
     const rows = (await res.json()) as ReleaseRun[];
     return rows[0] ?? null;
   }

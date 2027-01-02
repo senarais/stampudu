@@ -34,8 +34,8 @@ import { cn } from "@/lib/utils";
 export type { HeldPayment } from "@/lib/held-payments";
 
 /**
- * Bagian "Masa tunggu" (Checklist 4): berapa lama uang dari agent ditahan sebelum diteruskan, cara mengubahnya,
- * dan uang yang saat ini masih ditahan beserta kapan masing-masing diteruskan.
+ * The "Waiting period" section: how long agent money is held before release, how to change it,
+ * and the money held right now with when each payment is released.
  */
 export function WaitingPanel() {
   const { mode, ready } = useMode();
@@ -55,12 +55,12 @@ function Heading() {
   return (
     <div className="max-w-2xl">
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
-        <Hourglass size={16} /> Masa tunggu
+        <Hourglass size={16} /> Waiting period
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">Uang ditahan dulu, baru diteruskan</h2>
+      <h2 className="mt-1 font-wide text-2xl font-bold">The money is held first, then released</h2>
       <p className="mt-2 text-ink-soft">
-        Setiap pembayaran dari agent disimpan di kontrak Stampudu selama masa tunggu. Selama itu uangnya belum sampai ke
-        penerima, jadi kamu masih bisa membatalkannya. Setelah masa tunggu habis, baru diteruskan.
+        Every agent payment is kept in the Stampudu contract for the waiting period. Until then the money hasn't reached the
+        recipient, so you can still cancel it. Once the waiting period ends, it is released.
       </p>
     </div>
   );
@@ -69,12 +69,12 @@ function Heading() {
 function NeedsMandate() {
   return (
     <p className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="waiting-needs-mandate">
-      Masa tunggu diatur per izin. Aktifkan izin bayar otomatis di atas dulu, nanti masa tunggunya tampil dan bisa diubah di sini.
+      The waiting period is set per mandate. Turn on an automatic payment mandate above first, then its waiting period shows here and can be changed.
     </p>
   );
 }
 
-// ------------------------------------------------------------------ dipakai dua mode
+// ------------------------------------------------------------------ used by both modes
 
 function WaitingBody({
   mandateId,
@@ -103,20 +103,20 @@ function WaitingBody({
   const releaseIfNow = now ? new Date(now + delaySeconds * 1000) : null;
   const options = DELAY_OPTIONS.some((o) => o.seconds === delaySeconds)
     ? DELAY_OPTIONS
-    : [...DELAY_OPTIONS, { seconds: delaySeconds, label: delayLabel(delaySeconds), hint: "Masa tunggu sekarang" }];
+    : [...DELAY_OPTIONS, { seconds: delaySeconds, label: delayLabel(delaySeconds), hint: "Current waiting period" }];
 
   return (
     <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="relative min-w-0 overflow-hidden rounded-[var(--radius-btn)] border border-line p-4 sm:p-5">
         <ShineBorder borderWidth={1.5} duration={10} />
-        <p className="text-sm text-ink-soft">Masa tunggu izin #{mandateId}</p>
+        <p className="text-sm text-ink-soft">Waiting period for mandate #{mandateId}</p>
         <p className="mt-1 font-wide text-4xl font-extrabold tracking-tight" data-testid="waiting-current">
           {delayLabel(delaySeconds)}
         </p>
         <p className="mt-2 text-sm text-ink-soft" data-testid="waiting-example">
-          Kalau agent membayar sekarang, uangnya baru sampai ke penerima{" "}
+          If the agent pays now, the money reaches the recipient on{" "}
           <span className="font-medium text-ink">
-            {releaseIfNow ? releaseIfNow.toLocaleString("id-ID", { weekday: "long", hour: "2-digit", minute: "2-digit" }) : "…"}
+            {releaseIfNow ? releaseIfNow.toLocaleString("en-US", { weekday: "long", hour: "2-digit", minute: "2-digit" }) : "…"}
           </span>
           .
         </p>
@@ -130,7 +130,7 @@ function WaitingBody({
             setSaved(true);
           }}
         >
-          <p className="text-sm font-medium" id="waiting-choice-label">Ubah masa tunggu</p>
+          <p className="text-sm font-medium" id="waiting-choice-label">Change the waiting period</p>
           <Choicebox
             aria-labelledby="waiting-choice-label"
             className="mt-1.5 grid-cols-2"
@@ -152,14 +152,14 @@ function WaitingBody({
           </Choicebox>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" disabled={saving || choice === delaySeconds} data-testid="waiting-save">
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan masa tunggu
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save waiting period
             </Button>
             {saved && !saving && !error && choice === delaySeconds && (
-              <span className="text-sm text-green" data-testid="waiting-saved">Tersimpan.</span>
+              <span className="text-sm text-green" data-testid="waiting-saved">Saved.</span>
             )}
           </div>
           <p className="mt-3 text-[13px] text-ink-soft">
-            Berlaku untuk pembayaran berikutnya. Pembayaran yang sudah ditahan tetap memakai waktu lamanya.
+            Applies to the next payments. Payments already held keep their old time.
             {saveNote && ` ${saveNote}`}
           </p>
           {error && <p className="mt-2 text-sm text-red" role="alert">{error}</p>}
@@ -188,7 +188,7 @@ function HeldList({
     <div className="min-w-0" data-testid="held-list">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <p className="text-sm text-ink-soft">Sedang ditahan</p>
+          <p className="text-sm text-ink-soft">Held now</p>
           <p className="flex items-baseline gap-2">
             <NumberTicker
               key={total.toString()}
@@ -198,25 +198,25 @@ function HeldList({
               className="font-wide text-3xl font-extrabold"
               data-testid="held-total"
             />
-            <span className="text-sm text-ink-soft">USDC · {rows.length} pembayaran</span>
+            <span className="text-sm text-ink-soft">USDC · {rows.length} {rows.length === 1 ? "payment" : "payments"}</span>
           </p>
         </div>
         {next && now && (
           <p className="text-sm text-ink-soft" data-testid="held-next">
-            Paling cepat diteruskan dalam <span className="font-medium text-ink tabular-nums">{formatDuration((next.releaseAt - now) / 1000)}</span>
+            Next release in <span className="font-medium text-ink tabular-nums">{formatDuration((next.releaseAt - now) / 1000)}</span>
           </p>
         )}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         <Link
-          href="/app/bisa-dibatalkan"
+          href="/app/cancellable"
           className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
           data-testid="open-cancellable-page"
         >
-          Buka halaman semua yang bisa dibatalkan <ArrowRight size={14} />
+          Open the page of everything you can cancel <ArrowRight size={14} />
         </Link>
-        <Link href="/app/riwayat" className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline" data-testid="open-history-page">
-          Lihat riwayat <ArrowRight size={14} />
+        <Link href="/app/history" className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline" data-testid="open-history-page">
+          View history <ArrowRight size={14} />
         </Link>
       </div>
 
@@ -224,11 +224,11 @@ function HeldList({
         <div className="mt-4 h-40 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
       ) : rows.length === 0 ? (
         <p className="mt-4 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="held-empty">
-          Belum ada uang yang ditahan. Begitu agent membayar, pembayarannya muncul di sini dengan sisa masa tunggunya.
+          No money is held yet. As soon as the agent pays, the payment shows up here with its waiting time left.
         </p>
       ) : (
         <AnimatedList delay={120} className="mt-4 items-stretch gap-2">
-          {/* Animated List menampilkan anak terakhir paling atas, jadi urutannya dibalik. */}
+          {/* Animated List shows the last child on top, so the order is reversed. */}
           {[...rows].reverse().map((p) => (
             <HeldRow key={p.id} p={p} now={now} onCancel={onCancel} />
           ))}
@@ -246,7 +246,7 @@ function HeldRow({ p, now, onCancel }: { p: HeldPayment; now: number | null; onC
       <div className="flex items-baseline gap-3">
         <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(p.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
-        <p className="min-w-0 flex-1 truncate text-sm">{p.note || "Tanpa catatan"}</p>
+        <p className="min-w-0 flex-1 truncate text-sm">{p.note || "No note"}</p>
         <p className="hidden shrink-0 items-center gap-1 font-mono text-xs text-ink-soft sm:flex">
           <ArrowRight size={12} /> {shortAddress(p.recipient)}
         </p>
@@ -256,11 +256,11 @@ function HeldRow({ p, now, onCancel }: { p: HeldPayment; now: number | null; onC
       </div>
       <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-ink-soft">
         <span>
-          <span className="font-mono sm:hidden">ke {shortAddress(p.recipient)} · </span>
-          Diteruskan {new Date(p.releaseAt).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          <span className="font-mono sm:hidden">to {shortAddress(p.recipient)} · </span>
+          Released {new Date(p.releaseAt).toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
         </span>
         <span className="tabular-nums" data-testid="held-left">
-          sisa {now ? formatDuration((p.releaseAt - now) / 1000) : "…"} dari {delayLabel(Math.round(span / 1000))}
+          {now ? formatDuration((p.releaseAt - now) / 1000) : "…"} left of {delayLabel(Math.round(span / 1000))}
         </span>
       </p>
       <CancelControl
@@ -281,7 +281,7 @@ function usePaymentsChanged(cb: () => void) {
   }, [cb]);
 }
 
-// ------------------------------------------------------------------ mode contoh
+// ------------------------------------------------------------------ demo mode
 
 function DemoWaiting() {
   const [mandateRaw, setMandateRaw] = useStored(DEMO_MANDATE_KEY);
@@ -313,7 +313,7 @@ function DemoWaiting() {
     if (!mandate) return;
     const next: MandateLimits = { ...mandate, delaySeconds };
     setMandateRaw(JSON.stringify(toStored(mandate.id, next)));
-    // Token contoh membawa batas izin, jadi ikut diperbarui. Bagian acaknya tetap, pembayaran yang ada tidak hilang.
+    // The demo token carries the mandate limits, so it is updated too. Its random part stays, so existing payments remain.
     if (agentRaw) {
       try {
         const a = JSON.parse(agentRaw) as { token: string; label: string };
@@ -334,14 +334,14 @@ function DemoWaiting() {
           held={held}
           onSave={save}
           onCancel={cancel}
-          saveNote="Di mode contoh, token agent ikut diperbarui otomatis."
+          saveNote="In demo mode, the agent token is updated automatically too."
         />
       )}
     </Shell>
   );
 }
 
-// ------------------------------------------------------------------ mode asli
+// ------------------------------------------------------------------ live mode
 
 type RealMandate = { id: string; limits: MandateLimits; active: boolean };
 
@@ -380,7 +380,7 @@ function RealWaiting() {
       setHeld(await readHeldPayments(publicClient, escrowAddress as Address, address, escrowDeployBlock));
     } catch {
       setHeld([]);
-      setError("Pembayaran yang ditahan belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
+      setError("Held payments couldn't be read from Base Sepolia. Try reloading the page.");
     }
   }, [publicClient, escrowAddress, escrowDeployBlock, address]);
 
@@ -406,7 +406,7 @@ function RealWaiting() {
         chainId: baseSepolia.id,
       });
       const r = await publicClient.waitForTransactionReceipt({ hash });
-      if (r.status !== "success") throw new Error("updateMandate gagal");
+      if (r.status !== "success") throw new Error("updateMandate failed");
       await loadMandate();
     } catch (e) {
       setError(friendly(e));
@@ -420,9 +420,9 @@ function RealWaiting() {
       <Shell>
         <Heading />
         <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="waiting-not-ready">
-          <p className="font-medium">Masa tunggu asli belum bisa dibaca.</p>
-          <p className="mt-1 text-sm text-ink-soft">Pengaturan yang masih kosong: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
-          <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Coba di mode contoh</Button>
+          <p className="font-medium">The live waiting period can't be read yet.</p>
+          <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
+          <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Try it in demo mode</Button>
         </div>
       </Shell>
     );
@@ -432,7 +432,7 @@ function RealWaiting() {
     <Shell>
       <Heading />
       {!connected ? (
-        <p className="mt-6 text-sm text-ink-soft">Hubungkan MetaMask di Base Sepolia di bagian atas dulu.</p>
+        <p className="mt-6 text-sm text-ink-soft">Connect MetaMask on Base Sepolia at the top first.</p>
       ) : mandate === undefined ? (
         <div className="mt-6 h-40 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
       ) : !mandate || !mandate.active ? (
@@ -446,7 +446,7 @@ function RealWaiting() {
           saving={saving}
           error={error}
           onCancel={cancel}
-          saveNote="MetaMask meminta satu konfirmasi, biayanya hanya gas testnet."
+          saveNote="MetaMask asks for one confirmation, and the only cost is testnet gas."
         />
       )}
     </Shell>

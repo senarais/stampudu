@@ -1,46 +1,46 @@
 import { decimalToUsdc, usdcToDecimal } from "@/lib/usdc";
 
 /**
- * Izin bayar otomatis (di kontrak disebut mandate): pemilik dompet sekali menyetujui batasnya,
- * lalu agent boleh membayar sendiri di dalam batas itu tanpa minta persetujuan tiap kali.
+ * Automatic payment mandate: the wallet owner approves its limits once,
+ * then the agent may pay by itself inside those limits without asking every time.
  */
 export type MandateLimits = {
-  /** USDC (6 desimal) */
+  /** USDC (6 decimals) */
   maxPerPayment: bigint;
-  /** USDC (6 desimal) */
+  /** USDC (6 decimals) */
   totalLimit: bigint;
-  /** detik */
+  /** seconds */
   delaySeconds: number;
-  /** detik unix */
+  /** unix seconds */
   expiresAt: number;
 };
 
 export const DELAY_OPTIONS = [
-  { seconds: 60, label: "1 menit", hint: "Untuk mencoba penerusan" },
-  { seconds: 60 * 60, label: "1 jam", hint: "Untuk tes cepat" },
-  { seconds: 6 * 60 * 60, label: "6 jam", hint: "Masih bisa dicek hari itu" },
-  { seconds: 24 * 60 * 60, label: "24 jam", hint: "Disarankan" },
-  { seconds: 3 * 24 * 60 * 60, label: "3 hari", hint: "Untuk tagihan besar" },
-  { seconds: 7 * 24 * 60 * 60, label: "7 hari", hint: "Untuk tagihan bulanan" },
+  { seconds: 60, label: "1 minute", hint: "To try the release" },
+  { seconds: 60 * 60, label: "1 hour", hint: "For a quick test" },
+  { seconds: 6 * 60 * 60, label: "6 hours", hint: "You can still check the same day" },
+  { seconds: 24 * 60 * 60, label: "24 hours", hint: "Recommended" },
+  { seconds: 3 * 24 * 60 * 60, label: "3 days", hint: "For large bills" },
+  { seconds: 7 * 24 * 60 * 60, label: "7 days", hint: "For monthly bills" },
 ] as const;
 
-/** "24 jam", "3 hari", "1 hari 6 jam", "90 mnt" ... untuk menampilkan masa tunggu. */
+/** "24 hours", "3 days", "1 day 6 h", "90 min" ... to show a waiting period. */
 export function delayLabel(seconds: number): string {
   const preset = DELAY_OPTIONS.find((o) => o.seconds === seconds);
   if (preset) return preset.label;
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  return [d && `${d} hari`, h && `${h} jam`, m && `${m} mnt`].filter(Boolean).join(" ") || `${seconds} dtk`;
+  return [d && `${d} ${d === 1 ? "day" : "days"}`, h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ") || `${seconds} s`;
 }
 
 export const EXPIRY_OPTIONS = [
-  { days: 7, label: "7 hari" },
-  { days: 30, label: "30 hari" },
-  { days: 90, label: "90 hari" },
+  { days: 7, label: "7 days" },
+  { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" },
 ] as const;
 
-/** Batas atas di aplikasi supaya salah ketik tidak jadi izin raksasa. Kontrak sendiri tidak membatasi. */
+/** An upper bound in the app so a typo doesn't become a huge mandate. The contract itself sets none. */
 export const MAX_TOTAL_USDC = BigInt(1_000_000) * BigInt(1_000_000);
 const MIN_DELAY = 60;
 const MAX_DELAY = 30 * 24 * 60 * 60;
@@ -50,18 +50,18 @@ export type MandateForm = { perPayment: string; total: string; delaySeconds: num
 export function parseMandateForm(form: MandateForm, nowMs: number):
   | { ok: true; limits: MandateLimits }
   | { ok: false; error: string } {
-  const per = decimalToUsdc(form.perPayment.trim().replace(",", "."));
-  const total = decimalToUsdc(form.total.trim().replace(",", "."));
-  if (per == null || per <= BigInt(0)) return { ok: false, error: "Batas per pembayaran harus angka lebih dari 0, misalnya 25." };
-  if (total == null || total <= BigInt(0)) return { ok: false, error: "Batas total harus angka lebih dari 0, misalnya 100." };
+  const per = decimalToUsdc(form.perPayment.trim().replace(/,/g, ""));
+  const total = decimalToUsdc(form.total.trim().replace(/,/g, ""));
+  if (per == null || per <= BigInt(0)) return { ok: false, error: "The per-payment limit must be a number above 0, for example 25." };
+  if (total == null || total <= BigInt(0)) return { ok: false, error: "The total limit must be a number above 0, for example 100." };
   if (per % BigInt(10_000) !== BigInt(0) || total % BigInt(10_000) !== BigInt(0))
-    return { ok: false, error: "Pakai paling banyak dua angka di belakang koma." };
-  if (per > total) return { ok: false, error: "Batas per pembayaran tidak boleh lebih besar dari batas total." };
-  if (total > MAX_TOTAL_USDC) return { ok: false, error: "Batas total paling besar 1.000.000 USDC." };
+    return { ok: false, error: "Use at most two decimal places." };
+  if (per > total) return { ok: false, error: "The per-payment limit can't be larger than the total limit." };
+  if (total > MAX_TOTAL_USDC) return { ok: false, error: "The total limit is at most 1,000,000 USDC." };
   if (!Number.isInteger(form.delaySeconds) || form.delaySeconds < MIN_DELAY || form.delaySeconds > MAX_DELAY)
-    return { ok: false, error: "Masa tunggu harus antara 1 menit dan 30 hari." };
+    return { ok: false, error: "The waiting period must be between 1 minute and 30 days." };
   if (!Number.isInteger(form.days) || form.days < 1 || form.days > 365)
-    return { ok: false, error: "Masa berlaku harus antara 1 dan 365 hari." };
+    return { ok: false, error: "Validity must be between 1 and 365 days." };
   return {
     ok: true,
     limits: {
@@ -73,11 +73,11 @@ export function parseMandateForm(form: MandateForm, nowMs: number):
   };
 }
 
-// ------------------------------------------------------------------ izin di token mode contoh
+// ------------------------------------------------------------------ mandate inside the demo-mode token
 
 const DEMO_LIMITS_RE = /^stp_demo_L(\d{1,9})-(\d{1,9})-(\d{2,7})-(\d{10})_/;
 
-/** Batas izin contoh ditulis di dalam token contoh, supaya server tanpa database tetap tahu batasnya. */
+/** Demo mandate limits are written into the demo token, so a server without a database still knows them. */
 export function encodeDemoLimits(l: MandateLimits): string {
   const cents = (v: bigint) => (v / BigInt(10_000)).toString();
   return `L${cents(l.maxPerPayment)}-${cents(l.totalLimit)}-${l.delaySeconds}-${l.expiresAt}`;
@@ -94,8 +94,8 @@ export function parseDemoLimits(token: string): MandateLimits | null {
 }
 
 /**
- * Kunci data contoh di server: bagian acak token saja, tanpa batasnya. Jadi kalau pemilik mengubah masa tunggu
- * atau batas izin, pembayaran contoh yang sudah ada dan jumlah yang sudah terpakai tetap ikut, seperti di kontrak.
+ * Key for demo data on the server: only the random part of the token, without its limits. So when the owner changes
+ * the waiting period or limits, existing demo payments and the amount already spent carry over, as in the contract.
  */
 export function demoStateKey(token: string): string {
   const m = DEMO_LIMITS_RE.exec(token);
@@ -110,7 +110,7 @@ export const sameLimits = (a: MandateLimits | null, b: MandateLimits | null) =>
   a.delaySeconds === b.delaySeconds &&
   a.expiresAt === b.expiresAt;
 
-// ------------------------------------------------------------------ simpan di browser (mode contoh)
+// ------------------------------------------------------------------ stored in the browser (demo mode)
 
 export type StoredMandate = { id: string; maxPerPayment: string; totalLimit: string; delaySeconds: number; expiresAt: number };
 

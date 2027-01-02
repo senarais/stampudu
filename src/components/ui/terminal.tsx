@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Terminal" (MIT): https://magicui.design/docs/components/terminal
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/terminal.tsx
-// Perubahan: warna ikut palet Stampudu (titik jendela merah/biru/hijau dari palet), lebar penuh, bisa digulir.
+// Taken from Magic UI "Terminal" (MIT): https://magicui.design/docs/components/terminal
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/terminal.tsx
+// Changes: colors follow the Stampudu palette (red/blue/green window dots from the palette), full width, scrollable.
 "use client";
 
 import {
@@ -251,7 +251,7 @@ interface TerminalProps {
   sequence?: boolean
   /** Start sequencing when the terminal enters the viewport. */
   startOnView?: boolean
-  /** Tulisan kecil di bilah jendela (tambahan Stampudu). */
+  /** Small text in the window bar (a Stampudu addition). */
   title?: string
 }
 

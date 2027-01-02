@@ -1,18 +1,18 @@
--- Stampudu, Checklist 6: penerusan otomatis setelah masa tunggu.
--- Penjadwal di Supabase (pg_cron) memanggil POST /api/release tiap menit lewat pg_net. Route itu memanggil
--- releaseMany() di kontrak untuk pembayaran yang masa tunggunya sudah habis.
+-- Stampudu: automatic release after the waiting period.
+-- A Supabase scheduler (pg_cron) calls POST /api/release every minute through pg_net. That route calls
+-- releaseMany() on the contract for payments whose waiting period is over.
 --
--- Sebelum menjalankan file ini, simpan dua rahasia di Supabase Vault (Dashboard > Project Settings > Vault),
--- jangan ditulis di file ini:
---   stampudu_release_url  : alamat lengkap route, misalnya https://<domain-produksi>/api/release
---   stampudu_cron_secret  : sama persis dengan ENV CRON_SECRET di Vercel (minimal 16 karakter acak)
+-- Before running this file, store two secrets in Supabase Vault (Dashboard > Project Settings > Vault);
+-- never write them in this file:
+--   stampudu_release_url  : the route's full address, for example https://<production-domain>/api/release
+--   stampudu_cron_secret  : exactly the same as the CRON_SECRET ENV in Vercel (at least 16 random characters)
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 create schema if not exists stampudu;
 
--- Catatan tiap putaran, supaya halaman bisa menunjukkan kapan penjadwal terakhir jalan.
+-- A log of each round, so the page can show when the scheduler last ran.
 create table if not exists stampudu.release_runs (
   id bigint generated always as identity primary key,
   ran_at timestamptz not null default now(),
@@ -24,16 +24,16 @@ create table if not exists stampudu.release_runs (
 
 create index if not exists release_runs_ran_at_idx on stampudu.release_runs (ran_at desc);
 
--- Tidak ada policy: hanya service role (server) yang bisa membaca dan menulis.
+-- No policies: only the service role (the server) can read and write.
 alter table stampudu.release_runs enable row level security;
 grant usage on schema stampudu to service_role;
 grant select, insert, delete on stampudu.release_runs to service_role;
 
--- Ganti jadwal lama dengan nama yang sama kalau file ini dijalankan ulang.
-select cron.unschedule(jobid) from cron.job where jobname = 'stampudu-teruskan-otomatis';
+-- Replace an old job with the same name if this file is run again.
+select cron.unschedule(jobid) from cron.job where jobname = 'stampudu-auto-release';
 
 select cron.schedule(
-  'stampudu-teruskan-otomatis',
+  'stampudu-auto-release',
   '* * * * *',
   $$
   select net.http_post(
@@ -48,10 +48,10 @@ select cron.schedule(
   $$
 );
 
--- Catatan lama dibersihkan sekali sehari supaya tabel tetap kecil (simpan 7 hari).
-select cron.unschedule(jobid) from cron.job where jobname = 'stampudu-bersihkan-catatan-penjadwal';
+-- Old log rows are cleaned up once a day so the table stays small (kept for 7 days).
+select cron.unschedule(jobid) from cron.job where jobname = 'stampudu-clean-release-runs';
 select cron.schedule(
-  'stampudu-bersihkan-catatan-penjadwal',
+  'stampudu-clean-release-runs',
   '17 3 * * *',
   $$ delete from stampudu.release_runs where ran_at < now() - interval '7 days' $$
 );

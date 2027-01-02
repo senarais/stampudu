@@ -1,10 +1,10 @@
 /**
- * Konfigurasi dari ENV. Semua boleh kosong: yang kosong membuat fitur terkait jalan di "mode contoh".
- * Hanya nama variabel NEXT_PUBLIC_* yang boleh dibaca di browser. Rahasia (service role, relayer key)
- * hanya dibaca di server dan tidak pernah dikirim ke klien.
+ * Configuration from ENV. Everything may be empty: an empty value makes the related feature run in demo mode.
+ * Only NEXT_PUBLIC_* variables may be read in the browser. Secrets (service role, relayer key)
+ * are read on the server only and never sent to the client.
  */
 
-/** Alamat USDC test resmi Circle di Base Sepolia (alamat publik, bukan rahasia). */
+/** Circle's official test USDC address on Base Sepolia (a public address, not a secret). */
 export const DEFAULT_USDC_BASE_SEPOLIA = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
 export const DEFAULT_BASE_SEPOLIA_RPC = "https://sepolia.base.org";
 export const BASE_SEPOLIA_CHAIN_ID = 84532;
@@ -18,7 +18,7 @@ export type PublicEnv = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
 };
 
-// Next.js hanya mengganti process.env.NEXT_PUBLIC_X kalau ditulis lengkap seperti ini.
+// Next.js only inlines process.env.NEXT_PUBLIC_X when it is written out in full like this.
 export const publicEnv: PublicEnv = {
   NEXT_PUBLIC_ESCROW_ADDRESS: process.env.NEXT_PUBLIC_ESCROW_ADDRESS,
   NEXT_PUBLIC_USDC_ADDRESS: process.env.NEXT_PUBLIC_USDC_ADDRESS,
@@ -37,7 +37,7 @@ export function readConfig(env: PublicEnv = publicEnv) {
       ? env.NEXT_PUBLIC_USDC_ADDRESS!.trim()
       : DEFAULT_USDC_BASE_SEPOLIA,
     rpcUrl: env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL?.trim() || DEFAULT_BASE_SEPOLIA_RPC,
-    /** Blok saat kontrak dipasang; kosong = baca 9.000 blok terakhir saja. */
+    /** Block the contract was deployed at; empty = read only the last 9,000 blocks. */
     escrowDeployBlock: /^\d{1,12}$/.test(env.NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK?.trim() ?? "")
       ? BigInt(env.NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK!.trim())
       : null,
@@ -46,7 +46,7 @@ export function readConfig(env: PublicEnv = publicEnv) {
   };
 }
 
-/** Nama ENV publik yang dibutuhkan mode asli tapi masih kosong. */
+/** Names of public ENV values live mode needs that are still empty. */
 export function missingPublicKeys(env: PublicEnv = publicEnv): string[] {
   const missing: string[] = [];
   if (!isAddress(env.NEXT_PUBLIC_ESCROW_ADDRESS)) missing.push("NEXT_PUBLIC_ESCROW_ADDRESS");
@@ -58,13 +58,13 @@ export function missingPublicKeys(env: PublicEnv = publicEnv): string[] {
 export type Mode = "real" | "demo";
 
 /**
- * Pilih mode tampilan.
- * - `?mode=contoh` atau `?mode=asli` di URL menang dan diingat.
- * - Kalau tidak ada, pakai pilihan yang diingat.
- * - Kalau belum pernah memilih: mode asli kalau kontrak sudah diisi, selain itu mode contoh.
+ * Picks the display mode.
+ * - `?mode=demo` or `?mode=live` in the URL wins and is remembered.
+ * - Otherwise the remembered choice is used.
+ * - With no choice yet: live mode when the contract is set, otherwise demo mode.
  */
 export function resolveMode(opts: { param?: string | null; stored?: string | null; configured: boolean }): Mode {
   const pick = (v?: string | null): Mode | null =>
-    v === "contoh" || v === "demo" ? "demo" : v === "asli" || v === "real" ? "real" : null;
+    v === "demo" ? "demo" : v === "live" || v === "real" ? "real" : null;
   return pick(opts.param) ?? pick(opts.stored) ?? (opts.configured ? "real" : "demo");
 }

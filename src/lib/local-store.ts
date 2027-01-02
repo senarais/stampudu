@@ -12,7 +12,7 @@ function read(key: string): string | null {
   }
 }
 
-/** Simpan atau hapus satu nilai di localStorage lalu kabari semua bagian halaman yang memakainya. */
+/** Stores or removes one localStorage value and tells every part of the page that uses it. */
 export function writeStored(key: string, value: string | null) {
   try {
     if (value == null) localStorage.removeItem(key);
@@ -31,8 +31,8 @@ function subscribe(cb: () => void) {
 }
 
 /**
- * Nilai localStorage yang ikut berubah di semua komponen. `undefined` selama render di server
- * (belum tahu isinya), `null` kalau kosong.
+ * A localStorage value that updates in every component. `undefined` while rendering on the server
+ * (content unknown yet), `null` when empty.
  */
 export function useStored(key: string): [string | null | undefined, (v: string | null) => void] {
   const value = useSyncExternalStore(
