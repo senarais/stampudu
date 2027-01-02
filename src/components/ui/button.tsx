@@ -6,14 +6,14 @@ type Size = "md" | "sm" | "icon";
 
 const variants: Record<Variant, string> = {
   primary: "bg-blue text-white hover:brightness-110",
-  secondary: "border border-line bg-surface text-ink hover:border-ink-soft",
-  danger: "border border-red text-red hover:bg-red hover:text-white",
-  ghost: "text-ink-soft hover:text-ink hover:bg-paper",
+  secondary: "bg-pill text-ink hover:bg-pill-hover",
+  danger: "bg-red-soft text-red hover:bg-red hover:text-white",
+  ghost: "text-ink-soft hover:text-ink hover:bg-pill",
 };
 
 const sizes: Record<Size, string> = {
-  md: "h-10 px-4 text-[15px]",
-  sm: "h-8 px-3 text-sm",
+  md: "h-11 px-5 text-[15px]",
+  sm: "h-8 px-3.5 text-sm",
   icon: "size-8",
 };
 
@@ -31,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-[var(--radius-btn)] font-medium transition-[background-color,color,border-color,filter] duration-150",
+        "inline-flex items-center justify-center gap-2 rounded-full font-[460] transition-[background-color,color,border-color,filter] duration-150",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         sizes[size],
@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export const buttonClass = (variant: Variant = "primary", size: Size = "md", extra?: string) =>
   cn(
-    "inline-flex items-center justify-center gap-2 rounded-[var(--radius-btn)] font-medium transition-[background-color,color,border-color,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue",
+    "inline-flex items-center justify-center gap-2 rounded-full font-[460] transition-[background-color,color,border-color,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue",
     variants[variant],
     sizes[size],
     extra,

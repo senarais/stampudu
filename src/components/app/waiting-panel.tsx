@@ -45,7 +45,7 @@ export function WaitingPanel() {
 
 function Shell({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <section className={cn("rounded-[var(--radius-btn)] border border-line bg-surface p-6", className)} data-testid="waiting-panel">
+    <section className={cn("rounded-[var(--radius-card)] border border-line bg-surface p-6 md:p-8", className)} data-testid="waiting-panel">
       {children}
     </section>
   );
@@ -57,7 +57,7 @@ function Heading() {
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
         <Hourglass size={16} /> Waiting period
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">The money is held first, then released</h2>
+      <h2 className="mt-1 font-wide text-[26px] leading-tight">The money is held first, then released</h2>
       <p className="mt-2 text-ink-soft">
         Every agent payment is kept in the Stampudu contract for the waiting period. Until then the money hasn't reached the
         recipient, so you can still cancel it. Once the waiting period ends, it is released.
@@ -68,7 +68,7 @@ function Heading() {
 
 function NeedsMandate() {
   return (
-    <p className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="waiting-needs-mandate">
+    <p className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4 text-sm text-ink-soft" data-testid="waiting-needs-mandate">
       The waiting period is set per mandate. Turn on an automatic payment mandate above first, then its waiting period shows here and can be changed.
     </p>
   );
@@ -110,7 +110,7 @@ function WaitingBody({
       <div className="relative min-w-0 overflow-hidden rounded-[var(--radius-btn)] border border-line p-4 sm:p-5">
         <ShineBorder borderWidth={1.5} duration={10} />
         <p className="text-sm text-ink-soft">Waiting period for mandate #{mandateId}</p>
-        <p className="mt-1 font-wide text-4xl font-extrabold tracking-tight" data-testid="waiting-current">
+        <p className="mt-1 font-wide text-[42px] leading-none" data-testid="waiting-current">
           {delayLabel(delaySeconds)}
         </p>
         <p className="mt-2 text-sm text-ink-soft" data-testid="waiting-example">
@@ -195,7 +195,7 @@ function HeldList({
               value={Number(total) / 1_000_000}
               startValue={0}
               decimalPlaces={2}
-              className="font-wide text-3xl font-extrabold"
+              className="font-wide text-[34px] leading-none"
               data-testid="held-total"
             />
             <span className="text-sm text-ink-soft">USDC · {rows.length} {rows.length === 1 ? "payment" : "payments"}</span>
@@ -223,7 +223,7 @@ function HeldList({
       {held === null ? (
         <div className="mt-4 h-40 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
       ) : rows.length === 0 ? (
-        <p className="mt-4 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="held-empty">
+        <p className="mt-4 rounded-[var(--radius-btn)] bg-lavender/55 p-4 text-sm text-ink-soft" data-testid="held-empty">
           No money is held yet. As soon as the agent pays, the payment shows up here with its waiting time left.
         </p>
       ) : (
@@ -242,9 +242,9 @@ function HeldRow({ p, now, onCancel }: { p: HeldPayment; now: number | null; onC
   const span = Math.max(1, p.releaseAt - p.createdAt);
   const pct = now ? Math.min(100, Math.max(0, ((now - p.createdAt) / span) * 100)) : 0;
   return (
-    <div className="rounded-[var(--radius-btn)] border border-line bg-surface p-3" data-testid="held-row">
+    <div className="rounded-[var(--radius-btn)] bg-lavender/45 p-3.5" data-testid="held-row">
       <div className="flex items-baseline gap-3">
-        <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(p.amount)}</p>
+        <p className="font-wide text-lg tabular-nums">{formatUsdc(p.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
         <p className="min-w-0 flex-1 truncate text-sm">{p.note || "No note"}</p>
         <p className="hidden shrink-0 items-center gap-1 font-mono text-xs text-ink-soft sm:flex">
@@ -419,7 +419,7 @@ function RealWaiting() {
     return (
       <Shell>
         <Heading />
-        <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="waiting-not-ready">
+        <div className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4" data-testid="waiting-not-ready">
           <p className="font-medium">The live waiting period can't be read yet.</p>
           <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
           <Button variant="secondary" className="mt-4" onClick={() => setMode("demo")}>Try it in demo mode</Button>

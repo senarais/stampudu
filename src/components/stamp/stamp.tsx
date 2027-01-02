@@ -84,7 +84,7 @@ export function Stamp({
 
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
-            <p className="font-wide text-[40px] font-extrabold leading-none tabular-nums">
+            <p className="font-stamp text-[40px] leading-none tabular-nums">
               {formatUsdc(amount)}
             </p>
             <p className="mt-1 text-[13px] font-medium tracking-wide text-ink-soft">USDC</p>
@@ -126,7 +126,7 @@ function CancellationMark({ status }: { status: "cancelled" | "released" }) {
     <div className="pointer-events-none grid h-[86px] shrink-0 place-items-center" aria-hidden="true">
       <div
         className={cn(
-          "-rotate-12 rounded-[4px] border-[3px] px-2.5 py-1 font-wide text-sm font-extrabold uppercase tracking-[0.14em] opacity-85",
+          "-rotate-12 rounded-[4px] border-[3px] px-2.5 py-1 font-stamp text-sm uppercase tracking-[0.14em] opacity-85",
           "animate-[stamp-in_0.35s_ease-out_both]",
           cancelled ? "border-red text-red" : "border-green text-green",
         )}

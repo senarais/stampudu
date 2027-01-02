@@ -5,7 +5,6 @@ import { AlertTriangle, Check, Copy, ShieldCheck, Wallet } from "lucide-react";
 import { useConnect, useConnection, useConnectors, useDisconnect, useReadContract, useSwitchChain } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
 import { Button } from "@/components/ui/button";
-import { BorderBeam } from "@/components/ui/border-beam";
 import { NetworkChip } from "@/components/site/network-chip";
 import { BrandLogo } from "@/components/site/brand-logo";
 import { useMode } from "@/lib/mode";
@@ -99,7 +98,7 @@ function RealWallet() {
       onDisconnect={() => disconnect()}
       warning={
         wrongNetwork ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-btn)] border border-red/40 bg-red-soft p-3 text-sm" data-testid="wrong-network">
+          <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-btn)] bg-red-soft p-3.5 text-sm" data-testid="wrong-network">
             <AlertTriangle size={16} className="text-red" />
             <span>MetaMask is on another network. Stampudu only runs on the Base Sepolia testnet.</span>
             <Button size="sm" className="ml-auto" onClick={() => switchChain({ chainId: baseSepolia.id })} disabled={switching}>
@@ -122,7 +121,7 @@ function friendlyError(error: Error): string {
 
 function PanelShell({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <section className={cn("relative rounded-[var(--radius-btn)] border border-line bg-surface p-6", className)} data-testid="wallet-panel">
+    <section className={cn("relative rounded-[var(--radius-card)] border border-line bg-surface p-6 md:p-8", className)} data-testid="wallet-panel">
       {children}
     </section>
   );
@@ -130,11 +129,10 @@ function PanelShell({ className, children }: { className?: string; children?: Re
 
 function ConnectCard({ title, body, action, error }: { title: string; body: string; action: React.ReactNode; error?: string | null }) {
   return (
-    <PanelShell className="overflow-hidden">
-      <BorderBeam size={90} duration={8} colorFrom="var(--blue)" colorTo="var(--blue-soft)" borderWidth={1.5} />
+    <PanelShell>
       <div className="flex flex-col gap-5 md:flex-row md:items-center">
         <div className="max-w-xl">
-          <h2 className="font-wide text-2xl font-bold">{title}</h2>
+          <h2 className="font-wide text-[26px] leading-tight">{title}</h2>
           <p className="mt-2 text-ink-soft">{body}</p>
           <SafetyNote />
         </div>
@@ -149,12 +147,12 @@ function NoWalletCard() {
   const { setMode } = useMode();
   return (
     <PanelShell>
-      <h2 data-testid="no-wallet" className="font-wide text-2xl font-bold">MetaMask isn't installed in this browser</h2>
+      <h2 data-testid="no-wallet" className="font-wide text-[26px] leading-tight">MetaMask isn't installed in this browser</h2>
       <p className="mt-2 max-w-xl text-ink-soft">
         Install the MetaMask extension from its official site, then reload this page. Or try it first with the demo wallet.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <a className="inline-flex h-10 items-center rounded-[var(--radius-btn)] border border-line px-4 font-medium hover:border-ink-soft" href="https://metamask.io/download/" target="_blank" rel="noreferrer">
+        <a className="inline-flex h-11 items-center rounded-full bg-pill px-5 font-[460] text-ink hover:bg-pill-hover" href="https://metamask.io/download/" target="_blank" rel="noreferrer">
           <BrandLogo name="metamask" size={18} decorative className="mr-2" /> Official MetaMask site
         </a>
         <Button variant="secondary" onClick={() => setMode("demo")}>Use demo mode</Button>
@@ -216,10 +214,10 @@ function ConnectedCard({
           <p className="flex items-center gap-1.5 text-sm text-ink-soft md:justify-end">
             <BrandLogo name="usdc" size={16} decorative /> Test USDC balance
           </p>
-          <p className="font-wide text-3xl font-extrabold tabular-nums" data-testid="wallet-balance">
+          <p className="font-wide text-[34px] leading-none tabular-nums" data-testid="wallet-balance">
             {balance !== undefined ? formatUsdc(balance) : balanceError ? "unreadable" : "…"}
           </p>
-          <Button variant="ghost" size="sm" className="mt-2 md:-mr-3" onClick={onDisconnect}>Disconnect</Button>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={onDisconnect}>Disconnect</Button>
         </div>
       </div>
       {warning && <div className="mt-5">{warning}</div>}
