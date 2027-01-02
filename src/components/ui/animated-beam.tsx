@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Animated Beam" (MIT): https://magicui.design/docs/components/animated-beam
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/animated-beam.tsx
-// Warna bawaannya (oranye-ungu) diganti saat dipakai dengan biru dan hijau palet Stampudu.
+// Taken from Magic UI "Animated Beam" (MIT): https://magicui.design/docs/components/animated-beam
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/animated-beam.tsx
+// Its default colors (orange to purple) are replaced with the blue and green of the Stampudu palette where it is used.
 "use client"
 
 import { useEffect, useId, useState, type RefObject } from "react"

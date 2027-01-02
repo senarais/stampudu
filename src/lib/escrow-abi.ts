@@ -1,6 +1,6 @@
 import { parseAbi } from "viem";
 
-/** Bagian ABI StampuduEscrow yang dipakai website dan server MCP. Sumber: contracts/src/StampuduEscrow.sol */
+/** The part of the StampuduEscrow ABI used by the website and the MCP server. Source: contracts/src/StampuduEscrow.sol */
 export const escrowAbi = parseAbi([
   "struct Mandate { address owner; address operator; uint128 maxPerPayment; uint128 totalLimit; uint128 spent; uint64 delay; uint64 expiresAt; bool active; }",
   "struct Payment { uint256 mandateId; address payer; address recipient; uint128 amount; uint64 createdAt; uint64 releaseAt; uint8 status; bytes32 memo; }",
@@ -41,6 +41,6 @@ export const escrowAbi = parseAbi([
   "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
 ]);
 
-/** Status di kontrak: 0 None, 1 Held, 2 Cancelled, 3 Released. */
+/** Status in the contract: 0 None, 1 Held, 2 Cancelled, 3 Released. */
 export const STATUS_NAMES = ["none", "held", "cancelled", "released"] as const;
 export type ChainStatus = (typeof STATUS_NAMES)[number];

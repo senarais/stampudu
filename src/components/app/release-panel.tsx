@@ -19,7 +19,7 @@ import { useMode } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-/** Satu pembayaran yang masa tunggunya sudah habis: sudah diteruskan, atau menunggu putaran penjadwal berikutnya. */
+/** One payment whose waiting period is over: already released, or waiting for the next scheduler run. */
 type ForwardRow = {
   id: string;
   amount: bigint;
@@ -37,8 +37,8 @@ type SchedulerInfo =
   | { kind: "ready"; lastRun: { ran_at: string; released: number; error: string | null } | null };
 
 /**
- * Bagian "Penerusan otomatis" (Checklist 6): kalau pemilik tidak membatalkan, uang diteruskan ke penerima sendiri
- * setelah masa tunggu habis. Di mode asli, penjadwal di Supabase memanggil releaseMany() di kontrak tiap menit.
+ * The "Automatic release" section: if the owner doesn't cancel, the money goes to the recipient by itself
+ * once the waiting period ends. In live mode, the Supabase scheduler calls releaseMany() on the contract every minute.
  */
 export function ReleasePanel() {
   const { mode, ready } = useMode();
@@ -58,18 +58,18 @@ function Heading() {
   return (
     <div className="max-w-2xl">
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
-        <Send size={16} /> Penerusan otomatis
+        <Send size={16} /> Automatic release
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">Kalau didiamkan, uangnya sampai sendiri</h2>
+      <h2 className="mt-1 font-wide text-2xl font-bold">Leave it, and the money arrives by itself</h2>
       <p className="mt-2 text-sm text-ink-soft">
-        Kamu tidak perlu menekan apa pun. Begitu masa tunggu habis dan pembayaran tidak dibatalkan, penjadwal meneruskan
-        uangnya dari kontrak ke penerima. Uangnya hanya bisa ke penerima yang dicatat saat agent membayar.
+        You don't need to press anything. Once the waiting period ends and the payment wasn't cancelled, the scheduler sends
+        the money from the contract to the recipient. It can only go to the recipient recorded when the agent paid.
       </p>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ gambar alur (Animated Beam)
+// ------------------------------------------------------------------ flow diagram (Animated Beam)
 
 const Node = forwardRef<HTMLDivElement, { icon: React.ReactNode; label: string; sub: string; tone?: "blue" | "green" }>(
   ({ icon, label, sub, tone = "blue" }, ref) => (
@@ -101,16 +101,16 @@ function FlowDiagram({ waitLabel }: { waitLabel: string }) {
       className="relative flex items-start justify-between rounded-[var(--radius-btn)] border border-line bg-paper px-3 py-5 sm:px-8"
       data-testid="release-flow"
     >
-      <Node ref={a} icon={<Wallet size={20} />} label="Dompetmu" sub="agent membayar" />
-      <Node ref={b} icon={<Hourglass size={20} />} label="Kontrak Stampudu" sub={`ditahan ${waitLabel}`} />
-      <Node ref={c} icon={<Store size={20} />} label="Penerima" sub="diteruskan otomatis" tone="green" />
+      <Node ref={a} icon={<Wallet size={20} />} label="Your wallet" sub="the agent pays" />
+      <Node ref={b} icon={<Hourglass size={20} />} label="Stampudu contract" sub={`held for ${waitLabel}`} />
+      <Node ref={c} icon={<Store size={20} />} label="Recipient" sub="released automatically" tone="green" />
       <AnimatedBeam containerRef={box} fromRef={a} toRef={b} duration={3} pathColor="#8a94a6" gradientStartColor="#0052ff" gradientStopColor="#3d7bff" startYOffset={-14} endYOffset={-14} />
       <AnimatedBeam containerRef={box} fromRef={b} toRef={c} duration={3} delay={1.5} pathColor="#8a94a6" gradientStartColor="#3d7bff" gradientStopColor="#1f7a4d" startYOffset={-14} endYOffset={-14} />
     </div>
   );
 }
 
-// ------------------------------------------------------------------ isi bersama
+// ------------------------------------------------------------------ shared body
 
 function Body({
   rows,
@@ -135,7 +135,7 @@ function Body({
       </div>
 
       <div className="min-w-0" data-testid="released-list">
-        <p className="text-sm text-ink-soft">Sudah diteruskan ke penerima</p>
+        <p className="text-sm text-ink-soft">Already released to recipients</p>
         <p className="flex items-baseline gap-2">
           <NumberTicker
             key={total.toString()}
@@ -145,7 +145,7 @@ function Body({
             className="font-wide text-3xl font-extrabold"
             data-testid="released-total"
           />
-          <span className="text-sm text-ink-soft">USDC · {released.length} pembayaran</span>
+          <span className="text-sm text-ink-soft">USDC · {released.length} {released.length === 1 ? "payment" : "payments"}</span>
         </p>
 
         {due.length > 0 && (
@@ -160,7 +160,7 @@ function Body({
           <div className="mt-4 h-24 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
         ) : released.length === 0 ? (
           <p className="mt-4 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="released-empty">
-            Belum ada pembayaran yang diteruskan.
+            No payments released yet.
           </p>
         ) : (
           <ul className="mt-4 space-y-2">
@@ -175,7 +175,7 @@ function Body({
 }
 
 function when(ms: number) {
-  return new Date(ms).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function ReleasedRow({ r }: { r: ForwardRow }) {
@@ -184,13 +184,13 @@ function ReleasedRow({ r }: { r: ForwardRow }) {
       <div className="flex items-baseline gap-3">
         <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(r.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
-        <p className="min-w-0 flex-1 truncate text-sm">{r.note || "Tanpa catatan"}</p>
+        <p className="min-w-0 flex-1 truncate text-sm">{r.note || "No note"}</p>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-soft px-2 py-0.5 text-xs font-medium text-green">
-          Terkirim
+          Sent
         </span>
       </div>
       <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-ink-soft">
-        <span className="font-mono">ke {shortAddress(r.recipient)}</span>
+        <span className="font-mono">to {shortAddress(r.recipient)}</span>
         {r.txHash ? (
           <a
             className="inline-flex items-center gap-0.5 text-blue hover:underline"
@@ -198,10 +198,10 @@ function ReleasedRow({ r }: { r: ForwardRow }) {
             target="_blank"
             rel="noreferrer"
           >
-            Diteruskan {when(r.releaseAt)} <ArrowUpRight size={12} />
+            Released {when(r.releaseAt)} <ArrowUpRight size={12} />
           </a>
         ) : (
-          <span>Diteruskan {when(r.releaseAt)}</span>
+          <span>Released {when(r.releaseAt)}</span>
         )}
       </p>
     </li>
@@ -216,11 +216,11 @@ function DueRow({ r, onReleaseNow }: { r: ForwardRow; onReleaseNow?: (id: string
       <div className="flex items-baseline gap-3">
         <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(r.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
-        <p className="min-w-0 flex-1 truncate text-sm">{r.note || "Tanpa catatan"}</p>
+        <p className="min-w-0 flex-1 truncate text-sm">{r.note || "No note"}</p>
       </div>
       <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
         <Loader2 size={12} className="animate-spin text-blue" />
-        Masa tunggu habis {when(r.releaseAt)}. Sedang diteruskan ke {shortAddress(r.recipient)}.
+        The waiting period ended {when(r.releaseAt)}. Being released to {shortAddress(r.recipient)}.
       </p>
       {onReleaseNow && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -237,9 +237,9 @@ function DueRow({ r, onReleaseNow }: { r: ForwardRow; onReleaseNow?: (id: string
               if (err) setError(err);
             }}
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Teruskan sekarang
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Release now
           </Button>
-          <span className="text-xs text-ink-soft">Tidak wajib. Penjadwal juga akan meneruskannya.</span>
+          <span className="text-xs text-ink-soft">Optional. The scheduler will release it too.</span>
         </div>
       )}
       {error && <p className="mt-1.5 text-xs text-red" role="alert">{error}</p>}
@@ -252,28 +252,28 @@ function SchedulerLine({ info }: { info: SchedulerInfo }) {
   let title = "";
   let text = "";
   if (info.kind === "demo") {
-    title = "Penjadwal contoh aktif";
-    text = "Di mode contoh, pembayaran yang masa tunggunya habis langsung ditandai terkirim. Pilih masa tunggu 1 menit di atas untuk mencobanya.";
+    title = "Demo scheduler is on";
+    text = "In demo mode, a payment whose waiting period is over is marked sent right away. Pick a 1 minute waiting period above to try it.";
   } else if (info.kind === "loading") {
     dot = "bg-line";
-    title = "Memeriksa penjadwal…";
+    title = "Checking the scheduler…";
   } else if (info.kind === "missing") {
     dot = "bg-red";
-    title = "Penjadwal belum disiapkan";
-    text = `Pengaturan yang masih kosong: ${info.missing.join(", ")}. Sampai itu diisi, pembayaran yang masa tunggunya habis bisa diteruskan dengan tombol Teruskan sekarang.`;
+    title = "The scheduler is not set up yet";
+    text = `Settings still empty: ${info.missing.join(", ")}. Until they are filled in, a payment whose waiting period is over can be released with the Release now button.`;
   } else if (!info.lastRun) {
     dot = "bg-blue";
-    title = "Penjadwal siap, belum ada putaran tercatat";
-    text = "Jadwal di Supabase (pg_cron) memanggil penerusan tiap menit setelah migrasinya dijalankan.";
+    title = "The scheduler is ready, no runs recorded yet";
+    text = "The Supabase schedule (pg_cron) calls the release every minute once its migration has run.";
   } else {
-    const at = new Date(info.lastRun.ran_at).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+    const at = new Date(info.lastRun.ran_at).toLocaleString("en-US", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
     if (info.lastRun.error) {
       dot = "bg-red";
-      title = `Putaran terakhir ${at} gagal`;
+      title = `The last run at ${at} failed`;
       text = info.lastRun.error;
     } else {
-      title = "Penjadwal Supabase aktif";
-      text = `Putaran terakhir ${at}, ${info.lastRun.released} pembayaran diteruskan.`;
+      title = "The Supabase scheduler is on";
+      text = `Last run ${at}, ${info.lastRun.released} payments released.`;
     }
   }
   return (
@@ -293,9 +293,9 @@ function SchedulerLine({ info }: { info: SchedulerInfo }) {
 }
 
 /**
- * Muat ulang saat pembayaran berubah, tepat setelah masa tunggu terdekat habis, dan tiap 20 detik selama ada yang tertunda.
- * Saat masa tunggu habis, atau ada pembayaran yang baru diteruskan, bagian lain halaman (perangko agent, daftar ditahan)
- * ikut diberi tahu supaya statusnya sama di semua tempat.
+ * Reloads when payments change, right after the nearest waiting period ends, and every 20 seconds while something is pending.
+ * When a waiting period ends, or a payment was just released, other parts of the page (agent stamps, held list)
+ * are told too, so the status is the same everywhere.
  */
 function useRefresh(load: () => void, rows: ForwardRow[] | null, upcoming: number[]) {
   useEffect(() => {
@@ -323,13 +323,13 @@ function useRefresh(load: () => void, rows: ForwardRow[] | null, upcoming: numbe
   }, [hasDue, load]);
 }
 
-// ------------------------------------------------------------------ mode contoh
+// ------------------------------------------------------------------ demo mode
 
 function DemoRelease() {
   const [agentRaw] = useStored(DEMO_AGENT_KEY);
   const [rows, setRows] = useState<ForwardRow[] | null>(null);
   const [upcoming, setUpcoming] = useState<number[]>([]);
-  const [waitLabel, setWaitLabel] = useState("selama masa tunggu");
+  const [waitLabel, setWaitLabel] = useState("the waiting period");
 
   let token: string | null = null;
   try {
@@ -380,7 +380,7 @@ function DemoRelease() {
   );
 }
 
-// ------------------------------------------------------------------ mode asli
+// ------------------------------------------------------------------ live mode
 
 function RealRelease() {
   const { escrowAddress, escrowDeployBlock } = readConfig();
@@ -403,7 +403,7 @@ function RealRelease() {
         if (!rel) return setScheduler({ kind: "missing", missing: ["CRON_SECRET"] });
         setScheduler(rel.ready ? { kind: "ready", lastRun: rel.last_run } : { kind: "missing", missing: rel.missing });
       })
-      .catch(() => alive && setScheduler({ kind: "missing", missing: ["(server tidak bisa dihubungi)"] }));
+      .catch(() => alive && setScheduler({ kind: "missing", missing: ["(server unreachable)"] }));
     return () => {
       alive = false;
     };
@@ -448,7 +448,7 @@ function RealRelease() {
       setError(null);
     } catch {
       setRows([]);
-      setError("Pembayaran yang sudah diteruskan belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
+      setError("Released payments couldn't be read from Base Sepolia. Try reloading the page.");
     }
   }, [publicClient, escrowAddress, escrowDeployBlock, address]);
 
@@ -459,19 +459,19 @@ function RealRelease() {
 
   const releaseNow = useCallback(
     async (id: string): Promise<string | null> => {
-      if (!publicClient || !escrowAddress) return "Alamat kontrak (NEXT_PUBLIC_ESCROW_ADDRESS) belum diisi.";
-      if (!/^\d{1,78}$/.test(id)) return "Nomor pembayaran tidak dikenal.";
+      if (!publicClient || !escrowAddress) return "The contract address (NEXT_PUBLIC_ESCROW_ADDRESS) is not set.";
+      if (!/^\d{1,78}$/.test(id)) return "Unknown payment number.";
       try {
         const hash = await writeContractAsync({ address: escrowAddress as Address, abi: escrowAbi, functionName: "release", args: [BigInt(id)], chainId: baseSepolia.id });
         const r = await publicClient.waitForTransactionReceipt({ hash });
-        if (r.status !== "success") return "Transaksi penerusan gagal di jaringan.";
+        if (r.status !== "success") return "The release transaction failed on the network.";
       } catch (e) {
         const text = String((e as Error)?.message ?? "");
         if (text.includes("NotHeld")) {
           announcePaymentsChanged();
-          return "Pembayaran ini sudah diteruskan oleh penjadwal.";
+          return "The scheduler already released this payment.";
         }
-        if (text.includes("StillWaiting")) return "Masa tunggunya belum habis menurut jam blockchain. Coba lagi sebentar lagi.";
+        if (text.includes("StillWaiting")) return "By the blockchain's clock the waiting period isn't over yet. Try again in a moment.";
         return friendly(e);
       }
       announcePaymentsChanged();
@@ -485,8 +485,8 @@ function RealRelease() {
       <Shell>
         <Heading />
         <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="release-not-ready">
-          <p className="font-medium">Penerusan asli belum bisa dibaca.</p>
-          <p className="mt-1 text-sm text-ink-soft">Pengaturan yang masih kosong: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
+          <p className="font-medium">Live releases can't be read yet.</p>
+          <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
         </div>
         <div className="mt-4">
           <SchedulerLine info={scheduler} />
@@ -499,10 +499,10 @@ function RealRelease() {
     <Shell>
       <Heading />
       {!connected ? (
-        <p className="mt-6 text-sm text-ink-soft">Hubungkan MetaMask di Base Sepolia di bagian atas dulu.</p>
+        <p className="mt-6 text-sm text-ink-soft">Connect MetaMask on Base Sepolia at the top first.</p>
       ) : (
         <>
-          <Body rows={rows} scheduler={scheduler} waitLabel="selama masa tunggu" onReleaseNow={releaseNow} />
+          <Body rows={rows} scheduler={scheduler} waitLabel="the waiting period" onReleaseNow={releaseNow} />
           {error && <p className="mt-3 text-sm text-red" role="alert">{error}</p>}
         </>
       )}

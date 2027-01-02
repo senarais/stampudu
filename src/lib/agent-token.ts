@@ -1,8 +1,8 @@
 /**
- * Token agent: kunci yang dipakai AI agent untuk menyambung ke server MCP Stampudu.
- * Token ini bukan private key dompet. Isinya cuma "boleh bayar lewat izin nomor X".
- * - stp_demo_...  token mode contoh, dibuat di browser, hanya bisa memakai data karangan.
- * - stp_live_...  token mode asli, dibuat server setelah pemilik dompet menandatangani pesan di MetaMask.
+ * Agent token: the key an AI agent uses to connect to the Stampudu MCP server.
+ * It is not a wallet private key. All it says is "may pay through mandate number X".
+ * - stp_demo_...  demo-mode token, made in the browser, works only with made-up data.
+ * - stp_live_...  live-mode token, made by the server after the wallet owner signs a message in MetaMask.
  */
 import { demoStateKey, encodeDemoLimits, type MandateLimits } from "@/lib/mandate";
 
@@ -21,31 +21,31 @@ export function randomPart(bytes: number): string {
 }
 
 /**
- * Token contoh baru. Kalau batas izin diberikan, batasnya ikut ditulis di token
- * (contoh: stp_demo_L2500-10000-86400-1767225600_xxxxxxxxxxxxxxxx).
+ * A new demo token. When mandate limits are given, they are written into the token
+ * (for example: stp_demo_L2500-10000-86400-1767225600_xxxxxxxxxxxxxxxx).
  */
 export const newDemoToken = (limits?: MandateLimits) =>
   `stp_demo_${limits ? `${encodeDemoLimits(limits)}_` : ""}${randomPart(12)}`;
 
-/** Token contoh yang sama (bagian acaknya tetap) dengan batas izin baru, misalnya setelah masa tunggu diubah. */
+/** The same demo token (its random part kept) with new mandate limits, for example after the waiting period changes. */
 export const retargetDemoToken = (token: string, limits: MandateLimits) =>
   `stp_demo_${encodeDemoLimits(limits)}_${demoStateKey(token)}`;
 
-/** Pesan yang ditandatangani pemilik dompet di MetaMask untuk membuat token asli. Tidak memindahkan uang. */
+/** The message the wallet owner signs in MetaMask to create a live token. It moves no money. */
 export function tokenMessage(p: { address: string; mandateId: string; label: string; issuedAt: string }): string {
   return [
-    "Stampudu: buat token AI agent",
+    "Stampudu: create an AI agent token",
     "",
-    `Dompet: ${p.address.toLowerCase()}`,
-    `Nomor izin: ${p.mandateId}`,
-    `Nama agent: ${p.label}`,
-    `Waktu: ${p.issuedAt}`,
+    `Wallet: ${p.address.toLowerCase()}`,
+    `Mandate number: ${p.mandateId}`,
+    `Agent name: ${p.label}`,
+    `Time: ${p.issuedAt}`,
     "",
-    "Tanda tangan ini tidak memindahkan uang dan tidak memberikan private key.",
+    "This signature moves no money and does not give away your private key.",
   ].join("\n");
 }
 
-/** Nama agent: 1-40 huruf, angka, spasi, titik, strip. */
+/** Agent name: 1-40 letters, digits, spaces, dots, dashes. */
 export function cleanLabel(label: string): string | null {
   const t = label.trim().replace(/\s+/g, " ");
   return /^[\p{L}\p{N} ._-]{1,40}$/u.test(t) ? t : null;

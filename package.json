@@ -2,7 +2,7 @@
   "name": "stampudu",
   "version": "0.1.0",
   "private": true,
-  "description": "Tombol undo untuk pembayaran AI agent: uang ditahan dulu, bisa dibatalkan sebelum diteruskan.",
+  "description": "An undo button for AI agent payments: the money is held first and can be cancelled before it is released.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:contracts": "cd contracts && forge test -vv",
     "test:e2e": "playwright test",
-    "test:mcp-lokal": "STAMPUDU_MCP_LOKAL=1 vitest run src/lib/server/__tests__/mcp-http-lokal.test.ts"
+    "test:mcp-local": "STAMPUDU_MCP_LOCAL=1 vitest run src/lib/server/__tests__/mcp-http-local.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",

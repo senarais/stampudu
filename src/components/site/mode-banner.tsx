@@ -2,7 +2,7 @@
 
 import { useMode } from "@/lib/mode";
 
-/** Label "mode contoh" yang selalu terlihat, plus tombol pindah mode. */
+/** The always-visible "Demo mode" label, plus a button to switch modes. */
 export function ModeBanner() {
   const { mode, setMode, missing, ready } = useMode();
   if (!ready) return <div className="h-9" />;
@@ -12,11 +12,11 @@ export function ModeBanner() {
       <div className="border-b border-line bg-blue-soft text-ink" role="status" data-testid="mode-banner">
         <div className="mx-auto flex min-h-9 max-w-[1120px] flex-wrap items-center gap-x-3 gap-y-1 px-5 py-1.5 text-[13px] md:px-8">
           <span className="rounded-full bg-blue px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
-            Mode contoh
+            Demo mode
           </span>
-          <span className="text-ink-soft"><span className="hidden sm:inline">Semua data di sini buatan. Tidak ada dompet atau uang sungguhan yang dipakai.</span><span className="sm:hidden">Data buatan, tanpa uang sungguhan.</span></span>
+          <span className="text-ink-soft"><span className="hidden sm:inline">All data here is made up. No real wallet or money is used.</span><span className="sm:hidden">Made-up data, no real money.</span></span>
           <button className="ml-auto whitespace-nowrap font-medium text-blue underline-offset-4 hover:underline" onClick={() => setMode("real")}>
-            Pindah ke mode asli
+            Switch to live mode
           </button>
         </div>
       </div>
@@ -26,14 +26,14 @@ export function ModeBanner() {
   return (
     <div className="border-b border-line bg-surface" data-testid="mode-banner">
       <div className="mx-auto flex min-h-9 max-w-[1120px] flex-wrap items-center gap-x-3 gap-y-1 px-5 py-1.5 text-[13px] md:px-8">
-        <span className="font-medium">Mode asli</span>
+        <span className="font-medium">Live mode</span>
         <span className="text-ink-soft">
           {missing.length
-            ? `Beberapa fitur menunggu pengaturan server (${missing.join(", ")}).`
-            : "Tersambung ke Base Sepolia testnet."}
+            ? `Some features are waiting for server settings (${missing.join(", ")}).`
+            : "Connected to the Base Sepolia testnet."}
         </span>
         <button className="ml-auto whitespace-nowrap font-medium text-blue underline-offset-4 hover:underline" onClick={() => setMode("demo")}>
-          Buka mode contoh
+          Open demo mode
         </button>
       </div>
     </div>

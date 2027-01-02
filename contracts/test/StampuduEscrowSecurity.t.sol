@@ -6,7 +6,7 @@ import {StampuduEscrow} from "../src/StampuduEscrow.sol";
 import {MockUSDC} from "./mocks/MockUSDC.sol";
 import {BlockingUSDC, FeeUSDC} from "./mocks/TrickyTokens.sol";
 
-/// @notice Tes dari cek keamanan kontrak (Langkah Lain: "Cek keamanan smart contract").
+/// @notice Tests from the contract security review (the "Smart contract security check" step).
 contract StampuduEscrowSecurityTest is Test {
     address owner = makeAddr("owner");
     address operator = makeAddr("operator");
@@ -28,7 +28,7 @@ contract StampuduEscrowSecurityTest is Test {
         vm.stopPrank();
     }
 
-    // Temuan 1: uang yang dibayar ke alamat kontrak sendiri akan terkunci selamanya.
+    // Finding 1: money paid to the contract's own address would be locked forever.
     function test_cannotPayToEscrowItself() public {
         MockUSDC usdc = new MockUSDC();
         (StampuduEscrow escrow, uint256 mandateId) = _setup(address(usdc));
@@ -39,7 +39,7 @@ contract StampuduEscrowSecurityTest is Test {
         assertEq(escrow.remaining(mandateId), 500 * USD);
     }
 
-    // Temuan 2: token yang memotong biaya saat transfer membuat kas kontrak kurang dari catatannya.
+    // Finding 2: a token that takes a fee on transfer leaves the contract holding less than it records.
     function test_feeOnTransferTokenIsRejected() public {
         FeeUSDC fee = new FeeUSDC();
         (StampuduEscrow escrow, uint256 mandateId) = _setup(address(fee));
@@ -50,7 +50,7 @@ contract StampuduEscrowSecurityTest is Test {
         assertEq(fee.balanceOf(address(escrow)), 0);
     }
 
-    // Temuan 3: satu penerima yang diblokir token tidak boleh menahan penerusan pembayaran lain.
+    // Finding 3: one recipient blocked by the token must not hold up other releases.
     function test_blockedRecipientDoesNotStopOtherReleases() public {
         BlockingUSDC usdc = new BlockingUSDC();
         (StampuduEscrow escrow, uint256 mandateId) = _setup(address(usdc));
@@ -74,7 +74,7 @@ contract StampuduEscrowSecurityTest is Test {
         assertEq(uint8(escrow.getPayment(good).status), uint8(StampuduEscrow.Status.Released));
         assertEq(uint8(escrow.getPayment(bad).status), uint8(StampuduEscrow.Status.Held));
 
-        // Begitu penerima tidak diblokir lagi, pembayaran itu bisa diteruskan seperti biasa.
+        // Once the recipient is unblocked, that payment can be released as usual.
         usdc.setBlocked(badShop, false);
         escrow.release(bad);
         assertEq(usdc.balanceOf(badShop), 20 * USD);
@@ -107,7 +107,7 @@ contract StampuduEscrowSecurityTest is Test {
         }
     }
 
-    // Operator satu izin tidak bisa memakai izin milik orang lain, walau keduanya menyetujui kontrak yang sama.
+    // The operator of one mandate can't use someone else's mandate, even when both approved the same contract.
     function test_operatorCannotUseAnotherOwnersMandate() public {
         MockUSDC usdc = new MockUSDC();
         (StampuduEscrow escrow,) = _setup(address(usdc));
@@ -122,8 +122,8 @@ contract StampuduEscrowSecurityTest is Test {
         assertEq(usdc.balanceOf(stranger), 100 * USD);
     }
 
-    /// Urutan acak bayar, batal dan terus: kas kontrak selalu sama dengan jumlah yang masih ditahan,
-    /// dan sisa batas izin selalu sama dengan batas dikurangi yang ditahan dan yang sudah diteruskan.
+    /// Random sequences of pay, cancel and release: the contract balance always equals the amount still held,
+    /// and the mandate's limit left always equals the limit minus what is held and what was released.
     function testFuzz_bookkeepingStaysExact(uint128[6] memory amounts, uint8 cancelMask, uint8 releaseMask) public {
         MockUSDC usdc = new MockUSDC();
         (StampuduEscrow escrow, uint256 mandateId) = _setup(address(usdc));

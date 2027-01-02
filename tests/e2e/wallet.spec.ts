@@ -5,8 +5,8 @@ const shots = process.env.SCREENSHOT_DIR;
 const ADDRESS = "0x1111111111111111111111111111111111111111";
 
 /**
- * Dompet tiruan di window.ethereum (EIP-1193) untuk tes mode asli.
- * Ini bukan MetaMask sungguhan: hanya menjawab permintaan yang dipakai saat menghubungkan dompet.
+ * A fake wallet on window.ethereum (EIP-1193) for live-mode tests.
+ * Not real MetaMask: it only answers the requests used when connecting a wallet.
  */
 async function fakeMetaMask(page: Page, opts: { chainId: string; reject?: boolean }) {
   await page.addInitScript(
@@ -39,7 +39,7 @@ async function fakeMetaMask(page: Page, opts: { chainId: string; reject?: boolea
               return null;
             }
             default:
-              throw Object.assign(new Error(`tidak didukung: ${method}`), { code: 4200 });
+              throw Object.assign(new Error(`not supported: ${method}`), { code: 4200 });
           }
         },
         on: (event: string, l: (...a: unknown[]) => void) => {
@@ -56,7 +56,7 @@ async function fakeMetaMask(page: Page, opts: { chainId: string; reject?: boolea
 
 const BALANCE = encodeAbiParameters([{ type: "uint256" }], [BigInt(125_500_000)]);
 
-/** Semua panggilan baca dijawab saldo 125,5 USDC; panggilan lewat multicall3 dibungkus sesuai formatnya. */
+/** Every read call gets a balance of 125.5 USDC; multicall3 calls are wrapped in its format. */
 function answerCall(data: `0x${string}`): `0x${string}` {
   if (data.startsWith("0x82ad56cb")) {
     const { args } = decodeFunctionData({ abi: multicall3Abi, data });
@@ -70,7 +70,7 @@ function answerCall(data: `0x${string}`): `0x${string}` {
   return BALANCE;
 }
 
-/** Jawab RPC publik Base Sepolia: saldo USDC 125,5 untuk alamat tes. */
+/** Answers the public Base Sepolia RPC: a USDC balance of 125.5 for the test address. */
 async function fakeRpc(page: Page) {
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
   await page.route("https://sepolia.base.org/**", async (route) => {
@@ -80,74 +80,74 @@ async function fakeRpc(page: Page) {
       if (req.method === "eth_call") return { jsonrpc: "2.0", id: req.id, result: answerCall((req as unknown as { params: [{ data: `0x${string}` }] }).params[0].data) };
       if (req.method === "eth_chainId") return { jsonrpc: "2.0", id: req.id, result: "0x14a34" };
       if (req.method === "eth_blockNumber") return { jsonrpc: "2.0", id: req.id, result: "0x1" };
-      return { jsonrpc: "2.0", id: req.id, error: { code: -32601, message: "tidak didukung di tes" } };
+      return { jsonrpc: "2.0", id: req.id, error: { code: -32601, message: "not supported in tests" } };
     };
     await route.fulfill({ headers: cors, json: Array.isArray(body) ? body.map(one) : one(body) });
   });
 }
 
-test.describe("hubungkan dompet", () => {
-  test("mode contoh: dompet contoh bisa dihubungkan dan diputus", async ({ page }, info) => {
+test.describe("connect wallet", () => {
+  test("demo mode: the demo wallet can be connected and disconnected", async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("/app?mode=contoh");
-    await expect(page.getByTestId("mode-banner")).toContainText("Mode contoh");
-    if (shots) await page.screenshot({ path: `${shots}/app-contoh-belum-terhubung-${info.project.name}.png` });
+    await page.goto("/app?mode=demo");
+    await expect(page.getByTestId("mode-banner")).toContainText("Demo mode");
+    if (shots) await page.screenshot({ path: `${shots}/app-demo-not-connected-${info.project.name}.png` });
     await page.getByTestId("connect-button").click();
-    await expect(page.getByTestId("wallet-connected")).toContainText("Dompet contoh terhubung");
-    await expect(page.getByTestId("wallet-balance")).toHaveText("250,00");
-    if (shots) await page.screenshot({ path: `${shots}/app-contoh-terhubung-${info.project.name}.png` });
+    await expect(page.getByTestId("wallet-connected")).toContainText("Demo wallet connected");
+    await expect(page.getByTestId("wallet-balance")).toHaveText("250.00");
+    if (shots) await page.screenshot({ path: `${shots}/app-demo-connected-${info.project.name}.png` });
     await page.reload();
     await expect(page.getByTestId("wallet-connected")).toBeVisible();
-    await page.getByRole("button", { name: "Putuskan" }).click();
+    await page.getByRole("button", { name: "Disconnect" }).click();
     await expect(page.getByTestId("connect-button")).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("mode asli tanpa MetaMask: tidak crash, ada jalan ke mode contoh", async ({ page }, info) => {
-    await page.goto("/app?mode=asli");
+  test("live mode without MetaMask: no crash, with a way to demo mode", async ({ page }, info) => {
+    await page.goto("/app?mode=live");
     await expect(page.getByTestId("no-wallet")).toBeVisible();
-    if (shots) await page.screenshot({ path: `${shots}/app-asli-tanpa-metamask-${info.project.name}.png` });
-    await page.getByRole("button", { name: "Pakai mode contoh" }).click();
-    await expect(page.getByTestId("mode-banner")).toContainText("Mode contoh");
+    if (shots) await page.screenshot({ path: `${shots}/app-live-no-metamask-${info.project.name}.png` });
+    await page.getByRole("button", { name: "Use demo mode" }).click();
+    await expect(page.getByTestId("mode-banner")).toContainText("Demo mode");
   });
 
-  test("mode asli dengan dompet tiruan: terhubung, saldo terbaca, tanpa minta private key", async ({ page }, info) => {
+  test("live mode with a fake wallet: connected, balance read, no private key asked", async ({ page }, info) => {
     await fakeMetaMask(page, { chainId: "0x14a34" });
     await fakeRpc(page);
-    await page.goto("/app?mode=asli");
+    await page.goto("/app?mode=live");
     await page.getByTestId("connect-button").click();
-    await expect(page.getByTestId("wallet-connected")).toContainText("MetaMask terhubung");
+    await expect(page.getByTestId("wallet-connected")).toContainText("MetaMask connected");
     await expect(page.getByTestId("wallet-address")).toHaveText("0x1111…1111");
-    await expect(page.getByTestId("wallet-balance")).toHaveText("125,50");
+    await expect(page.getByTestId("wallet-balance")).toHaveText("125.50");
     const calls = await page.evaluate(() => (window as unknown as { __walletCalls: string[] }).__walletCalls);
     expect(calls).toContain("eth_requestAccounts");
     expect(calls.some((c) => /sign|private|export/i.test(c))).toBe(false);
-    if (shots) await page.screenshot({ path: `${shots}/app-asli-terhubung-${info.project.name}.png` });
+    if (shots) await page.screenshot({ path: `${shots}/app-live-connected-${info.project.name}.png` });
   });
 
-  test("mode asli di jaringan lain: diminta pindah ke Base Sepolia", async ({ page }, info) => {
+  test("live mode on another network: asked to switch to Base Sepolia", async ({ page }, info) => {
     await fakeMetaMask(page, { chainId: "0x1" });
     await fakeRpc(page);
-    await page.goto("/app?mode=asli");
+    await page.goto("/app?mode=live");
     await page.getByTestId("connect-button").click();
-    // Saat menghubungkan, Stampudu langsung meminta MetaMask pindah ke Base Sepolia.
-    await expect(page.getByTestId("wallet-balance")).toHaveText("125,50");
+    // On connect, Stampudu asks MetaMask to switch to Base Sepolia right away.
+    await expect(page.getByTestId("wallet-balance")).toHaveText("125.50");
     const calls = await page.evaluate(() => (window as unknown as { __walletCalls: string[] }).__walletCalls);
     expect(calls).toContain("wallet_switchEthereumChain");
-    // Kalau user pindah jaringan sendiri di MetaMask, muncul peringatan dan tombol pindah balik.
+    // If the user switches network in MetaMask, a warning and a switch-back button appear.
     await page.evaluate(() => (window as unknown as { __setChain: (c: string) => void }).__setChain("0x1"));
     await expect(page.getByTestId("wrong-network")).toBeVisible();
-    if (shots) await page.screenshot({ path: `${shots}/app-asli-jaringan-salah-${info.project.name}.png` });
-    await page.getByRole("button", { name: "Pindah ke Base Sepolia" }).click();
+    if (shots) await page.screenshot({ path: `${shots}/app-live-wrong-network-${info.project.name}.png` });
+    await page.getByRole("button", { name: "Switch to Base Sepolia" }).click();
     await expect(page.getByTestId("wrong-network")).toHaveCount(0);
-    await expect(page.getByTestId("wallet-balance")).toHaveText("125,50");
+    await expect(page.getByTestId("wallet-balance")).toHaveText("125.50");
   });
 
-  test("mode asli, permintaan ditolak di MetaMask: pesan jelas", async ({ page }) => {
+  test("live mode, request rejected in MetaMask: clear message", async ({ page }) => {
     await fakeMetaMask(page, { chainId: "0x14a34", reject: true });
-    await page.goto("/app?mode=asli");
+    await page.goto("/app?mode=live");
     await page.getByTestId("connect-button").click();
-    await expect(page.getByText("Permintaan ditolak di MetaMask")).toBeVisible();
+    await expect(page.getByText("The request was rejected in MetaMask")).toBeVisible();
   });
 });

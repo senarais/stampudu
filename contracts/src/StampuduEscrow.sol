@@ -6,9 +6,9 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title StampuduEscrow
-/// @notice Menahan pembayaran AI agent selama masa tunggu supaya pemilik dompet masih bisa membatalkannya.
-/// @dev Uang tidak pernah dipegang platform: USDC ditarik dari dompet pemilik hanya saat agent membayar,
-///      lalu ditahan di kontrak ini sampai dibatalkan (balik ke pemilik) atau diteruskan (ke penerima).
+/// @notice Holds AI agent payments for a waiting period so the wallet owner can still cancel them.
+/// @dev The platform never holds the money: USDC is pulled from the owner's wallet only when the agent pays,
+///      then held in this contract until it is cancelled (back to the owner) or released (to the recipient).
 contract StampuduEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -41,7 +41,7 @@ contract StampuduEscrow is ReentrancyGuard {
         bytes32 memo;
     }
 
-    /// @notice Masa tunggu paling pendek (1 menit, supaya demo bisa cepat) dan paling panjang (30 hari).
+    /// @notice The shortest waiting period (1 minute, so demos can be quick) and the longest (30 days).
     uint64 public constant MIN_DELAY = 60;
     uint64 public constant MAX_DELAY = 30 days;
 
@@ -75,7 +75,7 @@ contract StampuduEscrow is ReentrancyGuard {
     );
     event PaymentCancelled(uint256 indexed paymentId, address indexed payer, uint128 amount);
     event PaymentReleased(uint256 indexed paymentId, address indexed recipient, uint128 amount);
-    /// @notice releaseMany melewati pembayaran yang gagal diteruskan (misalnya penerima diblokir token) tanpa menggagalkan sisanya.
+    /// @notice releaseMany skips a payment that fails to release (for example a recipient blocked by the token) without failing the rest.
     event ReleaseFailed(uint256 indexed paymentId);
 
     error ZeroAddress();
@@ -99,7 +99,7 @@ contract StampuduEscrow is ReentrancyGuard {
         token = token_;
     }
 
-    // ---------------------------------------------------------------- izin (mandate)
+    // ---------------------------------------------------------------- mandates
 
     function createMandate(address operator, uint128 maxPerPayment, uint128 totalLimit, uint64 delay, uint64 expiresAt)
         external
@@ -121,7 +121,7 @@ contract StampuduEscrow is ReentrancyGuard {
         emit MandateCreated(mandateId, msg.sender, operator, maxPerPayment, totalLimit, delay, expiresAt);
     }
 
-    /// @notice Ubah batas atau masa tunggu. Berlaku untuk pembayaran berikutnya, bukan yang sudah ditahan.
+    /// @notice Change the limits or the waiting period. Applies to the next payments, not to ones already held.
     function updateMandate(uint256 mandateId, uint128 maxPerPayment, uint128 totalLimit, uint64 delay, uint64 expiresAt)
         external
     {
@@ -137,7 +137,7 @@ contract StampuduEscrow is ReentrancyGuard {
         emit MandateUpdated(mandateId, maxPerPayment, totalLimit, delay, expiresAt);
     }
 
-    /// @notice Cabut izin. Agent tidak bisa bayar lagi; pembayaran yang sudah ditahan tetap bisa dibatalkan.
+    /// @notice Revoke the mandate. The agent can't pay any more; payments already held can still be cancelled.
     function revokeMandate(uint256 mandateId) external {
         Mandate storage m = mandates[mandateId];
         if (m.owner != msg.sender) revert NotOwner();
@@ -146,9 +146,9 @@ contract StampuduEscrow is ReentrancyGuard {
         emit MandateRevoked(mandateId);
     }
 
-    // ---------------------------------------------------------------- pembayaran
+    // ---------------------------------------------------------------- payments
 
-    /// @notice Dipanggil operator (server MCP) saat AI agent membayar. Uang ditarik dan ditahan.
+    /// @notice Called by the operator (the MCP server) when the AI agent pays. The money is pulled and held.
     function pay(uint256 mandateId, address recipient, uint128 amount, bytes32 memo)
         external
         nonReentrant
@@ -159,7 +159,7 @@ contract StampuduEscrow is ReentrancyGuard {
         if (!m.active) revert MandateInactive();
         if (block.timestamp >= m.expiresAt) revert MandateExpired();
         if (recipient == address(0)) revert ZeroAddress();
-        // Uang yang "dibayar" ke kontrak ini sendiri tidak akan pernah bisa keluar lagi.
+        // Money "paid" to this contract itself could never get out again.
         if (recipient == address(this)) revert BadRecipient();
         if (amount == 0) revert ZeroAmount();
         if (amount > m.maxPerPayment) revert OverPerPaymentLimit();
@@ -179,14 +179,14 @@ contract StampuduEscrow is ReentrancyGuard {
             memo: memo
         });
 
-        // Kontrak hanya mencatat `amount`; kalau token memotong biaya saat transfer, kas kontrak akan kurang dari catatannya.
+        // The contract records only `amount`; if the token took a fee on transfer, the contract would hold less than it records.
         uint256 balanceBefore = token.balanceOf(address(this));
         token.safeTransferFrom(m.owner, address(this), amount);
         if (token.balanceOf(address(this)) - balanceBefore != amount) revert TransferAmountMismatch();
         emit PaymentHeld(paymentId, mandateId, m.owner, recipient, amount, releaseAt, memo);
     }
 
-    /// @notice Pemilik membatalkan pembayaran yang masih ditahan. Uang langsung balik ke dompetnya.
+    /// @notice The owner cancels a payment that is still held. The money goes straight back to their wallet.
     function cancel(uint256 paymentId) external nonReentrant {
         Payment storage p = payments[paymentId];
         if (p.status != Status.Held) revert NotHeld();
@@ -199,7 +199,7 @@ contract StampuduEscrow is ReentrancyGuard {
         emit PaymentCancelled(paymentId, p.payer, p.amount);
     }
 
-    /// @notice Teruskan pembayaran yang masa tunggunya sudah habis. Boleh dipanggil siapa saja.
+    /// @notice Release a payment whose waiting period is over. Anyone may call it.
     function release(uint256 paymentId) public nonReentrant {
         Payment storage p = payments[paymentId];
         if (p.status != Status.Held) revert NotHeld();
@@ -210,9 +210,9 @@ contract StampuduEscrow is ReentrancyGuard {
         emit PaymentReleased(paymentId, p.recipient, p.amount);
     }
 
-    /// @notice Versi banyak sekaligus untuk penjadwal. Yang belum waktunya atau sudah selesai dilewati.
-    /// @dev Satu pembayaran yang gagal diteruskan (penerima diblokir token, dsb.) tidak boleh menahan yang lain,
-    ///      jadi tiap pembayaran dicoba lewat panggilan terpisah dan kegagalannya dicatat sebagai ReleaseFailed.
+    /// @notice The batch version for the scheduler. Payments not due yet or already closed are skipped.
+    /// @dev One payment that fails to release (a recipient blocked by the token, etc.) must not hold up the others,
+    ///      so each payment is tried in its own call and a failure is logged as ReleaseFailed.
     function releaseMany(uint256[] calldata paymentIds) external returns (uint256 released) {
         for (uint256 i; i < paymentIds.length; ++i) {
             uint256 id = paymentIds[i];
@@ -227,7 +227,7 @@ contract StampuduEscrow is ReentrancyGuard {
         }
     }
 
-    // ---------------------------------------------------------------- baca
+    // ---------------------------------------------------------------- reads
 
     function getMandate(uint256 mandateId) external view returns (Mandate memory) {
         return mandates[mandateId];

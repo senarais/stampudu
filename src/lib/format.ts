@@ -1,4 +1,4 @@
-/** USDC punya 6 desimal. Semua nominal di aplikasi disimpan dalam satuan terkecil (bigint). */
+/** USDC has 6 decimals. Every amount in the app is stored in its smallest unit (bigint). */
 export const USDC_DECIMALS = 6;
 
 export function formatUsdc(units: bigint | number, opts: { decimals?: number } = {}): string {
@@ -10,12 +10,13 @@ export function formatUsdc(units: bigint | number, opts: { decimals?: number } =
   const frac = abs % base;
   const shown = opts.decimals ?? 2;
   const fracStr = frac.toString().padStart(USDC_DECIMALS, "0").slice(0, shown);
-  const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${negative ? "-" : ""}${wholeStr}${shown > 0 ? "," + fracStr : ""}`;
+  const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${negative ? "-" : ""}${wholeStr}${shown > 0 ? "." + fracStr : ""}`;
 }
 
+/** Reads "18.5", "1,000" or "1,000.25". */
 export function parseUsdc(text: string): bigint | null {
-  const clean = text.trim().replace(/\./g, "").replace(",", ".");
+  const clean = text.trim().replace(/,/g, "");
   if (!/^\d+(\.\d{0,6})?$/.test(clean)) return null;
   const [w, f = ""] = clean.split(".");
   return BigInt(w) * BigInt(10 ** USDC_DECIMALS) + BigInt((f + "000000").slice(0, USDC_DECIMALS));
@@ -26,15 +27,15 @@ export function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
-/** "23 jam 59 mnt", "4 mnt 10 dtk", "12 dtk". */
+/** "23 h 59 min", "4 min 10 s", "12 s". */
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (d > 0) return `${d} hari ${h} jam`;
-  if (h > 0) return `${h} jam ${m} mnt`;
-  if (m > 0) return `${m} mnt ${sec} dtk`;
-  return `${sec} dtk`;
+  if (d > 0) return `${d} ${d === 1 ? "day" : "days"} ${h} h`;
+  if (h > 0) return `${h} h ${m} min`;
+  if (m > 0) return `${m} min ${sec} s`;
+  return `${sec} s`;
 }

@@ -1,4 +1,4 @@
-/** Bentuk data yang dikembalikan server MCP ke AI agent. Nominal selalu string desimal USDC, misalnya "4.20". */
+/** The data shape the MCP server returns to the AI agent. Amounts are always USDC decimal strings, for example "4.20". */
 export type PaymentView = {
   id: string;
   status: "held" | "cancelled" | "released";
@@ -7,9 +7,9 @@ export type PaymentView = {
   note: string;
   created_at: string;
   release_at: string;
-  /** Selama status "held" dan sebelum release_at, pemilik dompet masih bisa membatalkan. */
+  /** While the status is "held" and before release_at, the wallet owner can still cancel. */
   cancellable_until: string | null;
-  /** Kapan pembayaran dibatalkan atau diteruskan, kalau diketahui (mode contoh). */
+  /** When the payment was cancelled or released, if known (demo mode). */
   closed_at?: string | null;
   tx_hash?: string;
   mode: "real" | "demo";
@@ -31,7 +31,7 @@ export class PaymentError extends Error {
   }
 }
 
-/** Satu sumber pembayaran untuk satu token agent: asli (kontrak di Base Sepolia) atau contoh (data karangan). */
+/** One payment source for one agent token: live (the contract on Base Sepolia) or demo (made-up data). */
 export interface PaymentBackend {
   mode: "real" | "demo";
   agentLabel: string;

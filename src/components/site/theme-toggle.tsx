@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export const THEME_KEY = "stampudu-theme";
 
-/** Dijalankan sebelum halaman tampil supaya tidak berkedip. Default terang. */
+/** Runs before the page shows so it doesn't flicker. Light by default. */
 export const themeScript = `try{var t=localStorage.getItem("${THEME_KEY}");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}`;
 
 export function ThemeToggle() {
@@ -26,7 +26,7 @@ export function ThemeToggle() {
   };
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label={theme === "dark" ? "Pakai tema terang" : "Pakai tema gelap"}>
+    <Button variant="ghost" size="icon" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>
       {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </Button>
   );

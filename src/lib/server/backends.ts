@@ -5,7 +5,7 @@ import type { EscrowService } from "@/lib/server/escrow-service";
 import type { TokenRecord } from "@/lib/server/token-store";
 import { PaymentError, type PaymentBackend, type PaymentView } from "@/lib/server/types";
 
-/** Pembayaran asli: satu token = satu izin (mandate) di kontrak. */
+/** Live payments: one token = one mandate in the contract. */
 export function realBackend(service: EscrowService, record: TokenRecord): PaymentBackend {
   const mandateId = BigInt(record.mandateId);
   return {
@@ -24,7 +24,7 @@ export function realBackend(service: EscrowService, record: TokenRecord): Paymen
   };
 }
 
-// ------------------------------------------------------------------ mode contoh
+// ------------------------------------------------------------------ demo mode
 
 export const DEMO_LIMITS = {
   maxPerPayment: BigInt(50_000_000),
@@ -32,11 +32,11 @@ export const DEMO_LIMITS = {
   delaySeconds: 24 * 60 * 60,
 };
 
-/** cancelledSamples: id contoh bawaan yang dibatalkan pemilik, dengan waktu batalnya. */
+/** cancelledSamples: ids of built-in samples the owner cancelled, with the cancel time. */
 type DemoState = { spent: bigint; payments: PaymentView[]; cancelledSamples: Map<string, number> };
 /**
- * Pembayaran contoh disimpan di memori server per token, hanya sebagai contoh. Bisa hilang kapan saja
- * (misalnya server Vercel tidur), dan tidak ada uang atau blockchain yang dipakai.
+ * Demo payments live in server memory per token, as samples only. They may vanish at any time
+ * (for example when the Vercel server sleeps), and no money or blockchain is used.
  */
 const demoStates = new Map<string, DemoState>();
 
@@ -50,7 +50,7 @@ function demoState(token: string): DemoState {
   return s;
 }
 
-/** Contoh bawaan yang sudah dibatalkan dianggap dibatalkan 15 menit setelah dibayar. */
+/** A built-in sample that is already cancelled counts as cancelled 15 minutes after payment. */
 const SAMPLE_CANCEL_AFTER_MS = 15 * 60_000;
 
 function sampleViews(now: number, cancelled: Map<string, number> = new Map()): PaymentView[] {
@@ -74,9 +74,9 @@ function sampleViews(now: number, cancelled: Map<string, number> = new Map()): P
   });
 }
 
-export function demoBackend(token: string, label = "Agent contoh", clock: () => number = Date.now): PaymentBackend {
+export function demoBackend(token: string, label = "Demo agent", clock: () => number = Date.now): PaymentBackend {
   const state = demoState(demoStateKey(token));
-  // Token contoh dari halaman membawa batas izin yang diatur pemilik. Token lama tanpa batas memakai batas bawaan.
+  // A demo token from the page carries the limits the owner set. An older token without limits uses the default limits.
   const own = parseDemoLimits(token);
   const L = own ?? DEMO_LIMITS;
   const expiresAtMs = () => (own ? own.expiresAt * 1000 : clock() + 30 * 86_400_000);
@@ -97,7 +97,7 @@ export function demoBackend(token: string, label = "Agent contoh", clock: () => 
       const now = clock();
       const releaseAt = now + L.delaySeconds * 1000;
       const view: PaymentView = {
-        id: `contoh-${state.payments.length + 101}`,
+        id: `demo-${state.payments.length + 101}`,
         status: "held",
         recipient,
         amount_usdc: usdcToDecimal(amount),
@@ -131,8 +131,8 @@ export function demoBackend(token: string, label = "Agent contoh", clock: () => 
 }
 
 /**
- * Penjadwal contoh (Checklist 6): sama seperti penjadwal asli, pembayaran yang masih ditahan dan masa tunggunya sudah
- * habis ditandai "diteruskan". Ini dijalankan setiap kali data contoh dibaca, jadi tidak perlu proses di latar.
+ * Demo scheduler: like the live scheduler, payments still held whose waiting period is over are marked
+ * "released". It runs every time demo data is read, so no background process is needed.
  */
 function forwardDueDemo(state: DemoState, now: number) {
   for (const p of state.payments) {
@@ -147,9 +147,9 @@ function forwardDueDemo(state: DemoState, now: number) {
 export class CancelError extends Error {}
 
 /**
- * Batalkan pembayaran contoh, sama aturannya dengan cancel() di kontrak: hanya yang masih ditahan dan masa tunggunya
- * belum habis. Uangnya "kembali" ke pemilik, jadi sisa batas izin bertambah lagi. Ini dipanggil dari halaman pemilik
- * (bukan tool MCP), karena agent memang tidak boleh membatalkan.
+ * Cancels a demo payment with the same rules as cancel() in the contract: only while held and before the waiting
+ * period ends. The money "returns" to the owner, so the mandate's remaining limit goes back up. This is called from the
+ * owner's page (not an MCP tool), because the agent is not allowed to cancel.
  */
 export function cancelDemoPayment(token: string, id: string, clock: () => number = Date.now): PaymentView {
   const state = demoState(demoStateKey(token));
@@ -157,8 +157,8 @@ export function cancelDemoPayment(token: string, id: string, clock: () => number
   forwardDueDemo(state, now);
   const own = state.payments.find((p) => p.id === id);
   if (own) {
-    if (own.status !== "held") throw new CancelError("Pembayaran ini sudah tidak ditahan, jadi tidak bisa dibatalkan.");
-    if (Date.parse(own.release_at) <= now) throw new CancelError("Masa tunggunya sudah habis, jadi pembayaran ini tidak bisa dibatalkan lagi.");
+    if (own.status !== "held") throw new CancelError("This payment is no longer held, so it can't be cancelled.");
+    if (Date.parse(own.release_at) <= now) throw new CancelError("The waiting period is over, so this payment can no longer be cancelled.");
     own.status = "cancelled";
     own.cancellable_until = null;
     own.closed_at = new Date(now).toISOString();
@@ -167,9 +167,9 @@ export function cancelDemoPayment(token: string, id: string, clock: () => number
     return own;
   }
   const sample = sampleViews(now, state.cancelledSamples).find((p) => p.id === id);
-  if (!sample) throw new CancelError("Pembayaran tidak ditemukan.");
-  if (sample.status !== "held") throw new CancelError("Pembayaran ini sudah tidak ditahan, jadi tidak bisa dibatalkan.");
-  if (Date.parse(sample.release_at) <= now) throw new CancelError("Masa tunggunya sudah habis, jadi pembayaran ini tidak bisa dibatalkan lagi.");
+  if (!sample) throw new CancelError("Payment not found.");
+  if (sample.status !== "held") throw new CancelError("This payment is no longer held, so it can't be cancelled.");
+  if (Date.parse(sample.release_at) <= now) throw new CancelError("The waiting period is over, so this payment can no longer be cancelled.");
   state.cancelledSamples.set(id, now);
   return { ...sample, status: "cancelled", cancellable_until: null, closed_at: new Date(now).toISOString() };
 }

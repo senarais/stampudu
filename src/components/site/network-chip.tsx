@@ -1,5 +1,5 @@
-// Bentuknya mengikuti "Chain Selector" dari GizmoLab UI (https://ui.gizmolab.io), dibuat ulang tanpa
-// menyalin kode. Stampudu hanya memakai satu jaringan testnet, jadi ini penanda, bukan pilihan.
+// Its shape follows the "Chain Selector" from GizmoLab UI (https://ui.gizmolab.io), rebuilt without
+// copying code. Stampudu uses only one testnet, so this is a marker, not a picker.
 import { cn } from "@/lib/utils";
 
 export function NetworkChip({ className }: { className?: string }) {
@@ -9,7 +9,7 @@ export function NetworkChip({ className }: { className?: string }) {
         "inline-flex h-8 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 text-[13px]",
         className,
       )}
-      title="Stampudu hanya jalan di testnet. Tidak ada uang sungguhan."
+      title="Stampudu only runs on a testnet. No real money."
     >
       <span className="grid size-5 place-items-center rounded-full bg-blue">
         <span className="size-2 rounded-[1px] bg-white" />

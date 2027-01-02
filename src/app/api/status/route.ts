@@ -4,7 +4,7 @@ import { releaseStatus } from "@/lib/server/release-status";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Apakah mode asli server sudah siap. Hanya nama ENV yang kosong yang dikirim, tidak pernah isinya. */
+/** Whether the server's live mode is ready. Only the names of empty ENV values are sent, never their values. */
 export async function GET() {
   const missing = missingServerKeys();
   const real = missing.length ? null : loadRealContext();

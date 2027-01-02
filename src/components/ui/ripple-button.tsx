@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Ripple Button" (MIT): https://magicui.design/docs/components/ripple-button
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/ripple-button.tsx
-// Perubahan: warna dasar ikut palet Stampudu (tombol merah untuk batalkan), sudut ikut --radius-btn; keyframes "rippling" di globals.css.
+// Taken from Magic UI "Ripple Button" (MIT): https://magicui.design/docs/components/ripple-button
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/ripple-button.tsx
+// Changes: base color follows the Stampudu palette (red button for cancel), corners follow --radius-btn; the "rippling" keyframes are in globals.css.
 "use client"
 
 import React, {

@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Animated Circular Progress Bar" (MIT):
+// Taken from Magic UI "Animated Circular Progress Bar" (MIT):
 // https://magicui.design/docs/components/animated-circular-progress-bar
-// Perubahan: isi tengah bisa diganti (dipakai sebagai cap pos hitung mundur).
+// Changes: the center content can be replaced (used as the countdown postmark).
 import { cn } from "@/lib/utils"
 
 interface AnimatedCircularProgressBarProps {
@@ -16,7 +16,7 @@ interface AnimatedCircularProgressBarProps {
   gaugeSecondaryColor: string
   /** The class name to be applied to the component. */
   className?: string
-  /** Isi di tengah lingkaran (diganti dari angka persen bawaan). */
+  /** Content in the middle of the ring (replaces the default percent number). */
   children?: React.ReactNode
 }
 

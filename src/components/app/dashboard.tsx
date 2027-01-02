@@ -7,14 +7,14 @@ import { MandatePanel } from "@/components/app/mandate-panel";
 import { WaitingPanel } from "@/components/app/waiting-panel";
 import { ReleasePanel } from "@/components/app/release-panel";
 
-/** Kerangka halaman aplikasi. Fitur-fitur dari Checklist mengisi bagian ini satu per satu. */
+/** The app page layout. Each feature fills in one section. */
 export function Dashboard() {
   const { mode } = useMode();
   return (
     <div>
-      <h1 className="font-wide text-4xl font-extrabold tracking-tight">Pembayaran agent</h1>
+      <h1 className="font-wide text-4xl font-extrabold tracking-tight">Agent payments</h1>
       <p className="mt-2 text-ink-soft">
-        {mode === "demo" ? "Kamu sedang melihat data contoh." : "Mode asli, Base Sepolia testnet."}
+        {mode === "demo" ? "You are looking at demo data." : "Live mode, Base Sepolia testnet."}
       </p>
       <div className="mt-8">
         <WalletPanel />

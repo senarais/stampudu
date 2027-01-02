@@ -18,14 +18,14 @@ export type StampProps = {
   now: number | null;
   onCancel?: () => void;
   cancelling?: boolean;
-  /** Pengganti tombol batal bawaan (misalnya tombol dengan konfirmasi). Tampil hanya selama masa tunggu berjalan. */
+  /** Replaces the built-in cancel button (for example a button with a confirmation). Shows only during the waiting period. */
   cancelAction?: React.ReactNode;
   className?: string;
-  /** Warna latar di belakang perangko, supaya lubang geriginya pas. */
+  /** The background color behind the stamp, so its perforation holes match. */
   behind?: string;
 };
 
-/** Satu pembayaran yang ditahan, digambar sebagai perangko. */
+/** One held payment, drawn as a stamp. */
 export function Stamp({
   amount,
   recipientName,
@@ -57,7 +57,7 @@ export function Stamp({
       <div className="relative overflow-hidden border border-line p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[13px] text-ink-soft">{agent} membayar</p>
+            <p className="text-[13px] text-ink-soft">{agent} paid</p>
             <h3 className="mt-0.5 truncate text-lg font-semibold">{recipientName}</h3>
             <p className="font-mono text-xs text-ink-soft">{shortAddress(recipient)}</p>
           </div>
@@ -69,7 +69,7 @@ export function Stamp({
             gaugeSecondaryColor="var(--line)"
           >
             <span className="text-[10px] uppercase tracking-wider text-ink-soft">
-              {waiting ? "sisa" : "siap"}
+              {waiting ? "left" : "ready"}
             </span>
             {waiting && (
               <span className="mt-0.5 max-w-[60px] text-center text-[11px] font-semibold leading-tight tabular-nums" data-testid="countdown">
@@ -96,7 +96,7 @@ export function Stamp({
 
         {status === "held" && cancelAction && waiting && <div className="mt-4">{cancelAction}</div>}
         {status === "held" && cancelAction && !waiting && (
-          <p className="mt-4 text-center text-sm text-ink-soft">Masa tunggu habis, tidak bisa dibatalkan lagi.</p>
+          <p className="mt-4 text-center text-sm text-ink-soft">The waiting period is over, it can no longer be cancelled.</p>
         )}
 
         {status === "held" && onCancel && !cancelAction && (
@@ -107,7 +107,7 @@ export function Stamp({
             disabled={!waiting || cancelling}
             data-testid="cancel-button"
           >
-            {cancelling ? "Membatalkan…" : waiting ? "Batalkan pembayaran" : "Masa tunggu habis"}
+            {cancelling ? "Cancelling…" : waiting ? "Cancel payment" : "Waiting period over"}
           </Button>
         )}
 
@@ -117,8 +117,8 @@ export function Stamp({
 }
 
 /**
- * Cap miring di pojok kanan atas, di tempat lingkaran hitung mundur, supaya tidak menutupi nominal.
- * Merah untuk dibatalkan, hijau untuk terkirim.
+ * A tilted mark in the top right corner, where the countdown ring was, so it doesn't cover the amount.
+ * Red for cancelled, green for sent.
  */
 function CancellationMark({ status }: { status: "cancelled" | "released" }) {
   const cancelled = status === "cancelled";
@@ -131,7 +131,7 @@ function CancellationMark({ status }: { status: "cancelled" | "released" }) {
           cancelled ? "border-red text-red" : "border-green text-green",
         )}
       >
-        {cancelled ? "Dibatalkan" : "Terkirim"}
+        {cancelled ? "Cancelled" : "Sent"}
       </div>
     </div>
   );

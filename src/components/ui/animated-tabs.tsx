@@ -1,6 +1,6 @@
-// Mengikuti bentuk Aceternity UI "Tabs": https://ui.aceternity.com/components/tabs
-// Situs Aceternity tidak bisa dibuka dari server ini dan kodenya tidak ada di repo publik, jadi dibuat ulang mengikuti
-// bentuknya: deretan tombol bulat, latar pil yang meluncur ke tombol aktif (motion layoutId). Diwarnai ke palet Stampudu.
+// Follows the shape of Aceternity UI "Tabs": https://ui.aceternity.com/components/tabs
+// The Aceternity site can't be opened from this server and its code is not in a public repo, so it is rebuilt from
+// its shape: a row of round buttons, a pill background that slides to the active button (motion layoutId). Colored to the Stampudu palette.
 "use client";
 
 import { motion } from "motion/react";
@@ -19,7 +19,7 @@ export function AnimatedTabs<T extends string>({
   items: TabItem<T>[];
   value: T;
   onChange: (v: T) => void;
-  /** Nama grup untuk pembaca layar. */
+  /** Group name for screen readers. */
   label: string;
   className?: string;
   layoutId?: string;

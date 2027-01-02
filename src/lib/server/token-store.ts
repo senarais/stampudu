@@ -15,7 +15,7 @@ export interface TokenStore {
   insert(record: TokenRecord): Promise<void>;
 }
 
-/** Token asli tidak pernah disimpan, hanya hash SHA-256-nya. Token cuma ditunjukkan sekali ke pemilik. */
+/** A live token is never stored, only its SHA-256 hash. The token is shown to the owner once. */
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 export const newLiveToken = () => `stp_live_${randomPart(32)}`;
 
@@ -30,8 +30,8 @@ export class MemoryTokenStore implements TokenStore {
 }
 
 /**
- * Tabel stampudu.agent_tokens lewat REST Supabase (PostgREST), dipanggil dengan service role di server saja.
- * Schema "stampudu" harus ada di daftar "Exposed schemas" di pengaturan API Supabase.
+ * Table stampudu.agent_tokens through Supabase REST (PostgREST), called with the service role on the server only.
+ * The "stampudu" schema must be in the "Exposed schemas" list in the Supabase API settings.
  */
 export class SupabaseTokenStore implements TokenStore {
   constructor(
@@ -55,7 +55,7 @@ export class SupabaseTokenStore implements TokenStore {
       `${this.url.replace(/\/$/, "")}/rest/v1/agent_tokens?token_hash=eq.${hash}&select=token_hash,mandate_id,owner,label,created_at,revoked_at&limit=1`,
       { headers: this.headers(), cache: "no-store" },
     );
-    if (!res.ok) throw new Error(`Supabase menolak membaca token (status ${res.status})`);
+    if (!res.ok) throw new Error(`Supabase refused to read the token (status ${res.status})`);
     const rows = (await res.json()) as Array<Record<string, string | null>>;
     const r = rows[0];
     if (!r) return null;
@@ -75,6 +75,6 @@ export class SupabaseTokenStore implements TokenStore {
       headers: { ...this.headers(true), Prefer: "return=minimal" },
       body: JSON.stringify({ token_hash: r.tokenHash, mandate_id: r.mandateId, owner: r.owner, label: r.label }),
     });
-    if (!res.ok) throw new Error(`Supabase menolak menyimpan token (status ${res.status})`);
+    if (!res.ok) throw new Error(`Supabase refused to save the token (status ${res.status})`);
   }
 }

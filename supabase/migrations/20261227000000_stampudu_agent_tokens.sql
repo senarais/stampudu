@@ -1,5 +1,5 @@
--- Stampudu: token AI agent untuk server MCP. Schema terpisah "stampudu" di project Supabase bersama.
--- Yang disimpan hanya hash SHA-256 token, bukan tokennya.
+-- Stampudu: AI agent tokens for the MCP server. A separate "stampudu" schema in the shared Supabase project.
+-- Only the SHA-256 hash of the token is stored, never the token itself.
 create schema if not exists stampudu;
 
 create table if not exists stampudu.agent_tokens (
@@ -14,7 +14,7 @@ create table if not exists stampudu.agent_tokens (
 
 create index if not exists agent_tokens_owner_idx on stampudu.agent_tokens (owner);
 
--- Tidak ada policy: hanya service role (server) yang bisa membaca dan menulis.
+-- No policies: only the service role (the server) can read and write.
 alter table stampudu.agent_tokens enable row level security;
 
 grant usage on schema stampudu to service_role;

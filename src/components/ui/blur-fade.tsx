@@ -1,5 +1,5 @@
-// Diambil dari Magic UI "Blur Fade" (MIT): https://magicui.design/docs/components/blur-fade
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/blur-fade.tsx
+// Taken from Magic UI "Blur Fade" (MIT): https://magicui.design/docs/components/blur-fade
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/blur-fade.tsx
 "use client"
 
 import { useRef } from "react"

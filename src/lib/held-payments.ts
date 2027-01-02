@@ -2,15 +2,15 @@ import { hexToString, type Address, type PublicClient } from "viem";
 import { escrowAbi } from "@/lib/escrow-abi";
 import { decimalToUsdc } from "@/lib/usdc";
 
-/** Satu pembayaran yang uangnya masih ditahan. */
+/** One payment whose money is still held. */
 export type HeldPayment = { id: string; amount: bigint; recipient: string; note: string; createdAt: number; releaseAt: number };
 
-/** Pembayaran agent apa pun statusnya (dipakai notifikasi). */
+/** An agent payment in any status (used by notifications). */
 export type AgentPayment = HeldPayment & { status: "held" | "cancelled" | "released" };
 
 const STATUS: Record<number, AgentPayment["status"] | undefined> = { 1: "held", 2: "cancelled", 3: "released" };
 
-/** Ubah pembayaran dari server MCP (mode contoh) ke bentuk yang dipakai halaman. */
+/** Turns a payment from the MCP server (demo mode) into the shape the pages use. */
 export function heldFromView(p: { id: string; amount_usdc: string; recipient: string; note: string; created_at: string; release_at: string }): HeldPayment {
   return {
     id: p.id,
@@ -27,8 +27,8 @@ export function paymentFromView(p: Parameters<typeof heldFromView>[0] & { status
 }
 
 /**
- * Pembayaran agent terbaru milik dompet `payer` (mode asli), apa pun statusnya: dibaca dari event PaymentHeld milik dompet
- * itu, lalu status terbarunya lewat getPayment. Tanpa NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK, hanya 9000 blok terakhir.
+ * The latest agent payments of wallet `payer` (live mode), in any status: read from that wallet's PaymentHeld events,
+ * then their current status through getPayment. Without NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK, only the last 9000 blocks.
  */
 export async function readAgentPayments(
   client: PublicClient,
@@ -57,8 +57,8 @@ export async function readAgentPayments(
 }
 
 /**
- * Pembayaran milik dompet `payer` yang masih ditahan di kontrak (mode asli). Dibaca dari event PaymentHeld milik dompet
- * itu, lalu status terbarunya lewat getPayment. Tanpa NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK, hanya 9000 blok terakhir.
+ * Payments of wallet `payer` still held in the contract (live mode). Read from that wallet's PaymentHeld events,
+ * then their current status through getPayment. Without NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK, only the last 9000 blocks.
  */
 export async function readHeldPayments(
   client: PublicClient,
@@ -71,12 +71,12 @@ export async function readHeldPayments(
   return all.filter((p) => p.status === "held").map(({ status: _status, ...p }) => p);
 }
 
-/** Satu baris riwayat: pembayaran agent, kapan ditutup (dibatalkan atau diteruskan), dan transaksinya kalau ada. */
+/** One history row: an agent payment, when it closed (cancelled or released), and its transaction if any. */
 export type HistoryPayment = AgentPayment & { closedAt: number | null; payTx?: string; closeTx?: string };
 
 /**
- * Riwayat pembayaran agent milik dompet `payer` (mode asli, Checklist 9): semua status, plus waktu dan transaksi
- * pembatalan (event PaymentCancelled) atau penerusan (event PaymentReleased). Waktunya diambil dari blok transaksi itu.
+ * Agent payment history of wallet `payer` (live mode): every status, plus the time and transaction of the
+ * cancel (PaymentCancelled event) or release (PaymentReleased event). The time comes from that transaction's block.
  */
 export async function readPaymentHistory(
   client: PublicClient,

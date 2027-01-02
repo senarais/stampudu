@@ -26,7 +26,7 @@ async function guard<T>(fn: () => Promise<T>) {
   }
 }
 
-/** Server MCP Stampudu untuk satu token agent. Dibuat ulang per permintaan HTTP (mode stateless). */
+/** The Stampudu MCP server for one agent token. Built again for each HTTP request (stateless mode). */
 export function createStampuduMcpServer(backend: PaymentBackend) {
   const demoNote = backend.mode === "demo" ? " (demo mode: made-up data, no real money or blockchain)" : "";
   const server = new McpServer(

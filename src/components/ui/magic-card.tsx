@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Magic Card" (MIT): https://magicui.design/docs/components/magic-card
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/magic-card.tsx
-// Perubahan: warna ikut palet Stampudu (latar --surface, garis --line, sorotan biru ke hijau).
+// Taken from Magic UI "Magic Card" (MIT): https://magicui.design/docs/components/magic-card
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/magic-card.tsx
+// Changes: colors follow the Stampudu palette (background --surface, border --line, blue to green highlight).
 "use client"
 
 import React, { useCallback, useEffect, useRef } from "react"

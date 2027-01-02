@@ -8,7 +8,7 @@ import { SupabaseTokenStore, type TokenStore } from "@/lib/server/token-store";
 
 export type RealContext = { ok: true; service: EscrowService; store: TokenStore } | { ok: false; missing: string[] };
 
-/** Nama ENV yang dibutuhkan mode asli server MCP tapi masih kosong. Hanya nama, isinya tidak pernah dibaca keluar. */
+/** Names of ENV values the MCP server's live mode needs that are still empty. Names only; values are never read out. */
 export function missingServerKeys(env: NodeJS.ProcessEnv = process.env): string[] {
   const missing: string[] = [];
   const cfg = readConfig();

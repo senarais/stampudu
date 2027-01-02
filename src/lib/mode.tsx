@@ -8,7 +8,7 @@ const STORAGE_KEY = "stampudu-mode";
 type ModeContextValue = {
   mode: Mode;
   setMode: (mode: Mode) => void;
-  /** ENV publik yang masih kosong untuk mode asli. */
+  /** Public ENV values still empty for live mode. */
   missing: string[];
   ready: boolean;
 };
@@ -31,7 +31,7 @@ export function ModeProvider({ children }: { children: ReactNode }) {
     setModeState(next);
     if (param) {
       try {
-        window.localStorage.setItem(STORAGE_KEY, next === "demo" ? "contoh" : "asli");
+        window.localStorage.setItem(STORAGE_KEY, next === "demo" ? "demo" : "live");
       } catch {}
     }
     setReady(true);
@@ -40,10 +40,10 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const setMode = useCallback((next: Mode) => {
     setModeState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, next === "demo" ? "contoh" : "asli");
+      window.localStorage.setItem(STORAGE_KEY, next === "demo" ? "demo" : "live");
     } catch {}
     const url = new URL(window.location.href);
-    url.searchParams.set("mode", next === "demo" ? "contoh" : "asli");
+    url.searchParams.set("mode", next === "demo" ? "demo" : "live");
     window.history.replaceState(null, "", url);
   }, []);
 
@@ -53,6 +53,6 @@ export function ModeProvider({ children }: { children: ReactNode }) {
 
 export function useMode() {
   const ctx = useContext(ModeContext);
-  if (!ctx) throw new Error("useMode harus dipakai di dalam ModeProvider");
+  if (!ctx) throw new Error("useMode must be used inside ModeProvider");
   return ctx;
 }

@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { HistoryPage } from "@/components/app/history-page";
 
-export const metadata = { title: "Riwayat · Stampudu" };
+export const metadata = { title: "History · Stampudu" };
 
 export default function HistoryRoute() {
   return (

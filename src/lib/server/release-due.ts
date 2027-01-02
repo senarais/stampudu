@@ -12,10 +12,10 @@ import {
 import { escrowAbi } from "@/lib/escrow-abi";
 
 /**
- * Penerusan otomatis (Checklist 6). Penjadwal di Supabase memanggil /api/release tiap menit; fungsi ini mencari
- * pembayaran yang masih ditahan dan masa tunggunya sudah habis, lalu memanggil releaseMany() di kontrak. Siapa pun boleh
- * memanggil release() setelah masa tunggu habis, dan uangnya selalu ke penerima yang tercatat, jadi dompet relayer
- * tidak bisa membelokkan uang. Kontrak sendiri menolak pembayaran yang masih dalam masa tunggu atau sudah dibatalkan.
+ * Automatic release. The Supabase scheduler calls /api/release every minute; this function finds payments
+ * still held whose waiting period is over, then calls releaseMany() on the contract. Anyone may call release() after
+ * the waiting period, and the money always goes to the recorded recipient, so the relayer wallet can't redirect it.
+ * The contract itself refuses payments still in their waiting period or already cancelled.
  */
 export type ReleaseDeps = {
   publicClient: PublicClient;
@@ -26,16 +26,16 @@ export type ReleaseDeps = {
 };
 
 export type ReleaseResult = {
-  /** Pembayaran yang masih ditahan dan diperiksa. */
+  /** Payments still held that were checked. */
   checked: number;
-  /** Yang masa tunggunya sudah habis saat diperiksa. */
+  /** Those whose waiting period was over when checked. */
   due: string[];
-  /** Yang benar-benar diteruskan di transaksi ini (dari event PaymentReleased). */
+  /** Those actually released in this transaction (from PaymentReleased events). */
   released: string[];
   tx_hash: `0x${string}` | null;
 };
 
-/** Paling banyak sekian pembayaran per transaksi, supaya gas tetap kecil. Sisanya ikut di putaran berikutnya. */
+/** At most this many payments per transaction, to keep gas low. The rest go in the next run. */
 export const RELEASE_BATCH = 25;
 
 export async function findDuePayments(deps: Pick<ReleaseDeps, "publicClient" | "escrow" | "fromBlock">) {
@@ -50,7 +50,7 @@ export async function findDuePayments(deps: Pick<ReleaseDeps, "publicClient" | "
   const due: bigint[] = [];
   for (const id of ids) {
     const p = await publicClient.readContract({ address: escrow, abi: escrowAbi, functionName: "getPayment", args: [id] });
-    if (p.status !== 1) continue; // 1 = masih ditahan
+    if (p.status !== 1) continue; // 1 = still held
     checked++;
     if (p.releaseAt <= now) due.push(id);
   }
@@ -86,7 +86,7 @@ export async function releaseDuePayments(deps: ReleaseDeps): Promise<ReleaseResu
 
 export class ReleaseError extends Error {}
 
-/** Pesan singkat tanpa isi mentah dari node (yang bisa memuat alamat RPC). */
+/** A short message without the raw node text (which could contain the RPC URL). */
 function describe(err: unknown): string {
   if (err instanceof BaseError) {
     const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);

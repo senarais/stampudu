@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Shine Border" (MIT): https://magicui.design/docs/components/shine-border
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/shine-border.tsx
-// Perubahan: warna bawaan ikut palet Stampudu (biru), keyframes "shine" ada di globals.css.
+// Taken from Magic UI "Shine Border" (MIT): https://magicui.design/docs/components/shine-border
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/shine-border.tsx
+// Changes: default color follows the Stampudu palette (blue), the "shine" keyframes are in globals.css.
 "use client"
 
 import * as React from "react"

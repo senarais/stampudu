@@ -8,7 +8,7 @@ export function releaseRunStore(): ReleaseRunStore | null {
   return url && key ? new SupabaseReleaseRunStore(url, key) : null;
 }
 
-/** Nama ENV yang masih kosong untuk penerusan otomatis. Hanya nama, isinya tidak pernah dikirim. */
+/** Names of ENV values still empty for automatic release. Names only; values are never sent. */
 export function missingReleaseKeys(env: NodeJS.ProcessEnv = process.env): string[] {
   const missing = missingServerKeys(env);
   if ((env.CRON_SECRET?.trim().length ?? 0) < 16) missing.push("CRON_SECRET");

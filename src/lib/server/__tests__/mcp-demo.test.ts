@@ -6,8 +6,8 @@ const notReady = () => ({ ok: false as const, missing: ["NEXT_PUBLIC_ESCROW_ADDR
 const handle = createMcpHandler({ loadReal: notReady });
 const RECIPIENT = "0x5ea7000000000000000000000000000000000a01";
 
-describe("server MCP, mode contoh (tanpa key apa pun)", () => {
-  it("klien MCP resmi bisa menyambung dan melihat 4 tool", async () => {
+describe("MCP server, demo mode (no keys at all)", () => {
+  it("the official MCP client connects and sees 4 tools", async () => {
     const client = await connect(handle, "stp_demo_testtoken01");
     const tools = await client.listTools();
     expect(tools.tools.map((t) => t.name).sort()).toEqual(["get_payment", "get_spending_limit", "list_payments", "pay"]);
@@ -18,9 +18,9 @@ describe("server MCP, mode contoh (tanpa key apa pun)", () => {
     await client.close();
   });
 
-  it("agent bayar, uang ditahan dan masih bisa dibatalkan", async () => {
+  it("the agent pays, the money is held and can still be cancelled", async () => {
     const client = await connect(handle, "stp_demo_testtoken02");
-    const res = await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "4.20", note: "Data cuaca" } });
+    const res = await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "4.20", note: "Weather data" } });
     expect(res.isError).toBeFalsy();
     const p = res.structuredContent as Record<string, string>;
     expect(p.status).toBe("held");
@@ -42,7 +42,7 @@ describe("server MCP, mode contoh (tanpa key apa pun)", () => {
     await client.close();
   });
 
-  it("menolak nominal di atas batas dan alamat yang salah", async () => {
+  it("refuses amounts over the limit and bad addresses", async () => {
     const client = await connect(handle, "stp_demo_testtoken03");
     const big = await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "75" } });
     expect(big.isError).toBe(true);
@@ -51,12 +51,12 @@ describe("server MCP, mode contoh (tanpa key apa pun)", () => {
     expect(bad.isError).toBe(true);
     const zero = await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "0" } });
     expect(zero.isError).toBe(true);
-    const missing = await client.callTool({ name: "get_payment", arguments: { payment_id: "tidak-ada" } });
+    const missing = await client.callTool({ name: "get_payment", arguments: { payment_id: "missing" } });
     expect(missing.isError).toBe(true);
     await client.close();
   });
 
-  it("tanpa token ditolak 401, token asli tanpa key server dijawab 503 dengan nama key yang kurang", async () => {
+  it("no token gets 401, a live token without server keys gets 503 with the missing key names", async () => {
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
     const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
     const none = await handle(new Request("http://x/api/mcp", { method: "POST", headers, body }));
@@ -72,8 +72,8 @@ describe("server MCP, mode contoh (tanpa key apa pun)", () => {
   });
 });
 
-describe("izin dari halaman (fitur 3): batas ikut di token contoh", () => {
-  it("agent bayar otomatis sesuai batas izin di token, dan ditolak di luar batas", async () => {
+describe("mandate from the page (feature 3): limits travel in the demo token", () => {
+  it("the agent pays automatically within the token's limits, and is refused outside them", async () => {
     const { parseMandateForm } = await import("@/lib/mandate");
     const { newDemoToken } = await import("@/lib/agent-token");
     const now = Date.now();
@@ -100,8 +100,8 @@ describe("izin dari halaman (fitur 3): batas ikut di token contoh", () => {
   });
 });
 
-describe("masa tunggu bisa diubah (fitur 4)", () => {
-  it("masa tunggu baru berlaku untuk pembayaran berikutnya, pembayaran lama dan sisa batas tetap", async () => {
+describe("the waiting period can be changed (feature 4)", () => {
+  it("a new waiting period applies to the next payments; old payments and the limit left stay", async () => {
     const { parseMandateForm, demoStateKey } = await import("@/lib/mandate");
     const { newDemoToken, retargetDemoToken } = await import("@/lib/agent-token");
     const r = parseMandateForm({ perPayment: "10", total: "30", delaySeconds: 3600, days: 7 }, Date.now());
@@ -112,13 +112,13 @@ describe("masa tunggu bisa diubah (fitur 4)", () => {
     expect(demoStateKey(after)).toBe(demoStateKey(before));
 
     const a = await connect(handle, before);
-    const first = (await a.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "lama" } })).structuredContent as Record<string, string>;
+    const first = (await a.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "old" } })).structuredContent as Record<string, string>;
     await a.close();
 
     const b = await connect(handle, after);
     const limit = await b.callTool({ name: "get_spending_limit", arguments: {} });
     expect(limit.structuredContent).toMatchObject({ remaining_usdc: "22.00", waiting_period_seconds: 3 * 86400 });
-    const second = (await b.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "5", note: "baru" } })).structuredContent as Record<string, string>;
+    const second = (await b.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "5", note: "new" } })).structuredContent as Record<string, string>;
     expect(Date.parse(second.release_at) - Date.parse(second.created_at)).toBe(3 * 86400 * 1000);
 
     const list = (await b.callTool({ name: "list_payments", arguments: { status: "held", limit: 20 } })).structuredContent as {
@@ -131,8 +131,8 @@ describe("masa tunggu bisa diubah (fitur 4)", () => {
   });
 });
 
-describe("tombol batalkan (fitur 5), mode contoh", () => {
-  it("pemilik membatalkan selama masa tunggu: status dibatalkan, sisa batas kembali, agent tidak bisa membatalkan", async () => {
+describe("cancel button (feature 5), demo mode", () => {
+  it("the owner cancels during the waiting period: status cancelled, limit restored, the agent can't cancel", async () => {
     const { parseMandateForm } = await import("@/lib/mandate");
     const { newDemoToken } = await import("@/lib/agent-token");
     const { cancelDemoPayment } = await import("@/lib/server/backends");
@@ -143,7 +143,7 @@ describe("tombol batalkan (fitur 5), mode contoh", () => {
     const tools = await client.listTools();
     expect(tools.tools.some((t) => /cancel/i.test(t.name))).toBe(false);
 
-    const paid = (await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "salah bayar" } }))
+    const paid = (await client.callTool({ name: "pay", arguments: { recipient: RECIPIENT, amount_usdc: "8", note: "wrong payment" } }))
       .structuredContent as Record<string, string>;
     expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "12.00" });
 
@@ -154,20 +154,20 @@ describe("tombol batalkan (fitur 5), mode contoh", () => {
     const got = (await client.callTool({ name: "get_payment", arguments: { payment_id: paid.id } })).structuredContent as Record<string, string>;
     expect(got.status).toBe("cancelled");
 
-    // Tidak bisa dibatalkan dua kali.
-    expect(() => cancelDemoPayment(token, paid.id)).toThrow(/sudah tidak ditahan/);
-    // Pembayaran contoh bawaan juga bisa dibatalkan, dan hanya untuk token ini.
-    expect(cancelDemoPayment(token, "contoh-1").status).toBe("cancelled");
+    // Can't be cancelled twice.
+    expect(() => cancelDemoPayment(token, paid.id)).toThrow(/no longer held/);
+    // The built-in demo payments can be cancelled too, and only for this token.
+    expect(cancelDemoPayment(token, "demo-1").status).toBe("cancelled");
     const other = await connect(handle, newDemoToken(r.limits));
     const otherList = (await other.callTool({ name: "list_payments", arguments: { status: "held", limit: 20 } })).structuredContent as {
       payments: { id: string }[];
     };
-    expect(otherList.payments.some((p) => p.id === "contoh-1")).toBe(true);
+    expect(otherList.payments.some((p) => p.id === "demo-1")).toBe(true);
     await other.close();
     await client.close();
   });
 
-  it("setelah masa tunggu habis tidak bisa dibatalkan lagi", async () => {
+  it("after the waiting period it can no longer be cancelled", async () => {
     const { demoBackend, cancelDemoPayment } = await import("@/lib/server/backends");
     const { parseMandateForm } = await import("@/lib/mandate");
     const { newDemoToken } = await import("@/lib/agent-token");
@@ -176,16 +176,16 @@ describe("tombol batalkan (fitur 5), mode contoh", () => {
     const r = parseMandateForm({ perPayment: "10", total: "20", delaySeconds: 3600, days: 7 }, now);
     if (!r.ok) throw new Error(r.error);
     const token = newDemoToken(r.limits);
-    const p = await demoBackend(token, "tes", clock).pay({ recipient: RECIPIENT, amount: BigInt(5_000_000), note: "" });
+    const p = await demoBackend(token, "test", clock).pay({ recipient: RECIPIENT, amount: BigInt(5_000_000), note: "" });
     now += 3600 * 1000;
-    // Begitu masa tunggu habis, penjadwal contoh sudah meneruskannya, jadi tidak bisa dibatalkan lagi.
-    expect(() => cancelDemoPayment(token, p.id, clock)).toThrow(/sudah tidak ditahan/);
-    expect(() => cancelDemoPayment(token, "tidak-ada", clock)).toThrow(/tidak ditemukan/);
+    // Once the waiting period is over, the demo scheduler has released it, so it can't be cancelled.
+    expect(() => cancelDemoPayment(token, p.id, clock)).toThrow(/no longer held/);
+    expect(() => cancelDemoPayment(token, "missing", clock)).toThrow(/not found/);
   });
 });
 
-describe("penerusan otomatis (fitur 6), mode contoh", () => {
-  it("setelah masa tunggu habis, pembayaran diteruskan sendiri; sebelum itu tetap ditahan", async () => {
+describe("automatic release (feature 6), demo mode", () => {
+  it("after the waiting period the payment is released by itself; before that it stays held", async () => {
     const { demoBackend } = await import("@/lib/server/backends");
     const { parseMandateForm } = await import("@/lib/mandate");
     const { newDemoToken } = await import("@/lib/agent-token");
@@ -194,8 +194,8 @@ describe("penerusan otomatis (fitur 6), mode contoh", () => {
     const r = parseMandateForm({ perPayment: "10", total: "20", delaySeconds: 60, days: 7 }, now);
     if (!r.ok) throw new Error(r.error);
     const token = newDemoToken(r.limits);
-    const b = demoBackend(token, "tes", clock);
-    const p = await b.pay({ recipient: RECIPIENT, amount: BigInt(3_000_000), note: "Kopi" });
+    const b = demoBackend(token, "test", clock);
+    const p = await b.pay({ recipient: RECIPIENT, amount: BigInt(3_000_000), note: "Coffee" });
     expect(Date.parse(p.release_at) - Date.parse(p.created_at)).toBe(60_000);
 
     now += 59_000;
@@ -206,7 +206,7 @@ describe("penerusan otomatis (fitur 6), mode contoh", () => {
     expect(got.cancellable_until).toBeNull();
     expect((await b.list({ status: "held", limit: 20 })).some((x) => x.id === p.id)).toBe(false);
     expect((await b.list({ status: "released", limit: 20 })).some((x) => x.id === p.id)).toBe(true);
-    // Uang yang sudah diteruskan tetap terhitung terpakai: sisa batas tidak kembali.
+    // Released money still counts as spent: the limit left doesn't come back.
     expect((await b.limits()).remaining_usdc).toBe("17.00");
   });
 });

@@ -11,14 +11,14 @@ import {
 } from "@/components/ui/snippet";
 
 const TOOLS = [
-  ["pay", "bayar, lalu uangnya ditahan"],
-  ["list_payments", "daftar pembayaran"],
-  ["get_payment", "cek satu pembayaran"],
-  ["get_spending_limit", "cek sisa batas"],
+  ["pay", "pay, then the money is held"],
+  ["list_payments", "list payments"],
+  ["get_payment", "check one payment"],
+  ["get_spending_limit", "check the limit left"],
 ];
 
 export function Developers() {
-  const [origin, setOrigin] = useState("https://alamat-stampudu");
+  const [origin, setOrigin] = useState("https://your-stampudu-url");
   useEffect(() => setOrigin(window.location.origin), []);
   const url = `${origin}/api/mcp`;
 
@@ -36,7 +36,7 @@ export function Developers() {
       id: "http",
       label: "HTTP",
       code: `POST ${url}
-Authorization: Bearer <token koneksi agent>
+Authorization: Bearer <agent connection token>
 Accept: application/json, text/event-stream
 Content-Type: application/json
 
@@ -47,7 +47,7 @@ Content-Type: application/json
   "params": { "name": "pay", "arguments": {
     "recipient": "0x…",
     "amount_usdc": "4.20",
-    "note": "Data cuaca"
+    "note": "Weather data"
   } }
 }`,
     },
@@ -56,13 +56,13 @@ Content-Type: application/json
   const current = tabs.find((t) => t.id === tab)!;
 
   return (
-    <section id="developer" className="scroll-mt-28">
+    <section id="developers" className="scroll-mt-28">
       <div className="lp-wrap grid items-center gap-12 pb-24 pt-4 md:pb-32 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
         <div>
-          <h2 className="lp-h2 max-w-[15ch]">Satu server{"\u00a0"}MCP, empat alat.</h2>
+          <h2 className="lp-h2 max-w-[15ch]">One MCP{"\u00a0"}server, four tools.</h2>
           <p className="lp-lead mt-5 max-w-[40ch]">
-            Agent cuma pegang token koneksi yang bisa kamu cabut. Tombol batal sengaja tidak ada di daftarnya, itu punya
-            kamu.
+            The agent only holds a connection token you can revoke. Cancel is left off the list on purpose: that
+            button is yours.
           </p>
           <dl className="mt-8">
             {TOOLS.map(([name, what]) => (

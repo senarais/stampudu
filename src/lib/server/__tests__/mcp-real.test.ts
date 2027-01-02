@@ -1,7 +1,7 @@
 /**
- * Mode asli di blockchain lokal (anvil): kontrak StampuduEscrow sungguhan, USDC tiruan, dan klien MCP resmi.
- * Akun anvil yang dipakai adalah akun bawaan yang sudah terbuka di node lokal; tidak ada private key di tes ini.
- * Butuh: `forge build` di folder contracts dan program anvil (ANVIL_BIN atau di PATH). Tanpa itu tes dilewati.
+ * Live mode on a local blockchain (anvil): the real StampuduEscrow contract, a mock USDC and the official MCP client.
+ * The anvil accounts used are its built-in accounts, already unlocked on the local node; there is no private key in this test.
+ * Needs: `forge build` in the contracts folder and the anvil program (ANVIL_BIN or on PATH). Without them the test is skipped.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -39,7 +39,7 @@ const usdcAbi = parseAbi([
 ]);
 const U = (n: number) => BigInt(Math.round(n * 1_000_000));
 
-describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () => {
+describe.skipIf(!ready)("MCP server, live mode on a local blockchain (anvil)", () => {
   const port = 18545 + Math.floor(Math.random() * 1000);
   const rpc = `http://127.0.0.1:${port}`;
   let anvil: ChildProcess;
@@ -90,7 +90,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
 
     const service = createEscrowService({ publicClient: pub, walletClient: wallet, account: operator, escrow, fromBlock: BigInt(0) });
     real = { ok: true, service, store };
-    await store.insert({ tokenHash: hashToken(liveToken), mandateId: "1", owner: owner.toLowerCase(), label: "Agen Riset", createdAt: new Date().toISOString(), revokedAt: null });
+    await store.insert({ tokenHash: hashToken(liveToken), mandateId: "1", owner: owner.toLowerCase(), label: "Research agent", createdAt: new Date().toISOString(), revokedAt: null });
   }, 30_000);
 
   afterAll(() => {
@@ -99,13 +99,13 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
 
   const handle = () => createMcpHandler({ loadReal: () => real });
 
-  it("agent bayar lewat MCP: USDC pindah dari dompet pemilik ke kontrak dan ditahan 1 jam", async () => {
+  it("the agent pays through MCP: USDC moves from the owner's wallet to the contract and is held for 1 hour", async () => {
     const client = await connect(handle(), liveToken);
     expect(client.getInstructions()).not.toContain("demo mode");
-    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "12.5", note: "Sewa server" } });
+    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "12.5", note: "Server rental" } });
     expect(res.isError, textOf(res)).toBeFalsy();
     const p = res.structuredContent as Record<string, string>;
-    expect(p).toMatchObject({ id: "1", status: "held", amount_usdc: "12.50", note: "Sewa server", mode: "real" });
+    expect(p).toMatchObject({ id: "1", status: "held", amount_usdc: "12.50", note: "Server rental", mode: "real" });
     expect(p.tx_hash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(Date.parse(p.release_at) - Date.parse(p.created_at)).toBe(3600 * 1000);
 
@@ -123,7 +123,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     await client.close();
   });
 
-  it("batas dari pemilik ditegakkan kontrak, dan pesannya jelas untuk agent", async () => {
+  it("the owner's limits are enforced by the contract, with clear messages for the agent", async () => {
     const client = await connect(handle(), liveToken);
     const perPayment = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "25" } });
     expect(perPayment.isError).toBe(true);
@@ -134,7 +134,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     await client.close();
   });
 
-  it("agent tidak bisa membayar ke alamat kontrak escrow sendiri (cek keamanan)", async () => {
+  it("the agent can't pay the escrow contract's own address (security check)", async () => {
     const client = await connect(handle(), liveToken);
     const res = await client.callTool({ name: "pay", arguments: { recipient: escrow, amount_usdc: "1" } });
     expect(res.isError).toBe(true);
@@ -142,7 +142,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     await client.close();
   });
 
-  it("token yang dicabut atau asal-asalan ditolak", async () => {
+  it("revoked or made-up tokens are refused", async () => {
     const revoked = newLiveToken();
     await store.insert({ tokenHash: hashToken(revoked), mandateId: "1", owner: owner.toLowerCase(), label: "x", createdAt: "", revokedAt: new Date().toISOString() });
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
@@ -153,16 +153,16 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     }
   });
 
-  it("pemilik membuat token baru dengan tanda tangan, tanpa transaksi", async () => {
+  it("the owner creates a new token with a signature, without a transaction", async () => {
     const wallet = createWalletClient({ chain: foundry, transport: http(rpc) });
     const issuedAt = new Date().toISOString();
     const make = async (signer: Address, address: Address, id = "1") => {
-      const message = tokenMessage({ address, mandateId: id, label: "Agen Belanja", issuedAt });
+      const message = tokenMessage({ address, mandateId: id, label: "Shopping agent", issuedAt });
       const signature = await wallet.signMessage({ account: signer, message });
       return createAgentTokenHandler({ loadReal: () => real })(
         new Request("http://x/api/agent-tokens", {
           method: "POST",
-          body: JSON.stringify({ address, mandateId: id, label: "Agen Belanja", issuedAt, signature }),
+          body: JSON.stringify({ address, mandateId: id, label: "Shopping agent", issuedAt, signature }),
         }),
       );
     };
@@ -170,7 +170,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     const res = await make(owner, owner);
     expect(res.status).toBe(201);
     const { token } = await res.json();
-    expect(await store.find(hashToken(token))).toMatchObject({ mandateId: "1", label: "Agen Belanja" });
+    expect(await store.find(hashToken(token))).toMatchObject({ mandateId: "1", label: "Shopping agent" });
     expect(await pub.getTransactionCount({ address: owner })).toBe(nonceBefore);
 
     const client = await connect(createMcpHandler({ loadReal: () => real }), token);
@@ -178,11 +178,11 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     expect(lim.isError).toBeFalsy();
     await client.close();
 
-    expect((await make(stranger, stranger)).status).toBe(403); // bukan pemilik izin
-    expect((await make(stranger, owner)).status).toBe(401); // tanda tangan bukan dari pemilik
-    expect((await make(owner, owner, "9")).status).toBe(404); // izin tidak ada
+    expect((await make(stranger, stranger)).status).toBe(403); // not the mandate owner
+    expect((await make(stranger, owner)).status).toBe(401); // signature not from the owner
+    expect((await make(owner, owner, "9")).status).toBe(404); // mandate doesn't exist
   });
-  it("pemilik mengubah masa tunggu (fitur 4) lalu membatalkan pembayaran (fitur 5): uang kembali ke dompetnya", async () => {
+  it("the owner changes the waiting period (feature 4) then cancels a payment (feature 5): the money goes back to their wallet", async () => {
     const wallet = createWalletClient({ chain: foundry, transport: http(rpc) });
     const send = async (p: Promise<`0x${string}`>) => pub.waitForTransactionReceipt({ hash: await p });
     const balance = (a: Address) => pub.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [a] });
@@ -198,7 +198,7 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     );
 
     const client = await connect(handle(), liveToken);
-    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "5", note: "Salah kirim" } });
+    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "5", note: "Sent by mistake" } });
     expect(res.isError, textOf(res)).toBeFalsy();
     const p = res.structuredContent as Record<string, string>;
     expect(p.id).toBe("2");
@@ -207,12 +207,12 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     expect(Date.parse(first.release_at) - Date.parse(first.created_at)).toBe(3600 * 1000);
     expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "12.50" });
 
-    // Orang lain (termasuk dompet operator agent) tidak bisa membatalkan.
+    // Nobody else (the agent's operator wallet included) can cancel.
     for (const who of [stranger, operator]) {
       const err = await pub
         .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(2)], account: who })
         .then(() => null, (e: unknown) => e);
-      expect(cancelRevertMessage(err)).toContain("Hanya dompet yang membayar");
+      expect(cancelRevertMessage(err)).toContain("Only the wallet that paid");
     }
 
     const ownerBefore = await balance(owner);
@@ -227,28 +227,28 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     const again = await pub
       .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(2)], account: owner })
       .then(() => null, (e: unknown) => e);
-    expect(cancelRevertMessage(again)).toContain("sudah tidak ditahan");
+    expect(cancelRevertMessage(again)).toContain("no longer held");
 
-    // Setelah masa tunggu pembayaran pertama habis, tombol batal tidak bisa dipakai lagi.
+    // After the first payment's waiting period is over, cancel no longer works.
     await pub.request({ method: "evm_increaseTime" as never, params: [3601] as never });
     await pub.request({ method: "evm_mine" as never, params: [] as never });
     const late = await pub
       .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(1)], account: owner })
       .then(() => null, (e: unknown) => e);
-    expect(cancelRevertMessage(late)).toContain("sudah habis");
+    expect(cancelRevertMessage(late)).toContain("waiting period is over");
     await client.close();
   });
-  it("penjadwal meneruskan otomatis setelah masa tunggu (fitur 6): hanya yang sudah waktunya, uang sampai ke penerima", async () => {
-    const SECRET = "rahasia-penjadwal-uji-123456";
+  it("the scheduler releases automatically after the waiting period (feature 6): only what is due, and the money reaches the recipient", async () => {
+    const SECRET = "test-scheduler-secret-123456";
     const runs = new MemoryReleaseRunStore();
     const release = createReleaseHandler({ loadReal: () => real, secret: () => SECRET, runs: () => runs });
     const post = (auth?: string) =>
       release(new Request("http://localhost/api/release", { method: "POST", headers: auth ? { authorization: auth } : {} }));
     const balance = (a: Address) => pub.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [a] });
 
-    // Tanpa rahasia yang cocok ditolak, dan rahasia kosong di server berarti fitur belum disiapkan.
+    // Refused without the matching secret, and an empty secret on the server means the feature isn't set up.
     expect((await post()).status).toBe(401);
-    expect((await post("Bearer salah-salah-salah-salah")).status).toBe(401);
+    expect((await post("Bearer wrong-wrong-wrong-wrong")).status).toBe(401);
     const noSecret = await createReleaseHandler({ loadReal: () => real, secret: () => undefined })(new Request("http://localhost/api/release", { method: "POST" }));
     expect(noSecret.status).toBe(503);
     expect(await noSecret.json()).toMatchObject({ missing: ["CRON_SECRET"] });
@@ -258,13 +258,13 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     expect(notReal.status).toBe(503);
     expect(await notReal.json()).toMatchObject({ missing: ["RELAYER_PRIVATE_KEY"] });
 
-    // Pembayaran baru (masa tunggu 2 jam dari tes fitur 4) belum boleh diteruskan.
+    // A new payment (2-hour waiting period from the feature 4 test) may not be released yet.
     const client = await connect(handle(), liveToken);
-    const paid = (await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "3", note: "Belum waktunya" } }))
+    const paid = (await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "3", note: "Not due yet" } }))
       .structuredContent as Record<string, string>;
     expect(paid.id).toBe("3");
 
-    // Pembayaran 1 (12,50) sudah lewat masa tunggunya, pembayaran 2 sudah dibatalkan, pembayaran 3 masih menunggu.
+    // Payment 1 (12.50) is past its waiting period, payment 2 was cancelled, payment 3 is still waiting.
     const shopBefore = await balance(shop);
     const res = await post(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
@@ -280,16 +280,16 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     expect((await get("3")).status).toBe("held");
     expect(runs.runs[0]).toMatchObject({ checked: 2, released: 1, error: null });
 
-    // Putaran berikutnya tidak mengirim transaksi apa pun kalau tidak ada yang waktunya.
+    // The next round sends no transaction when nothing is due.
     const idle = (await (await post(`Bearer ${SECRET}`)).json()) as { released: string[]; tx_hash: string | null };
     expect(idle).toMatchObject({ released: [], tx_hash: null });
-    // Kontrak sendiri juga menolak meneruskan sebelum waktunya, siapa pun yang memanggil.
+    // The contract itself also refuses an early release, whoever calls it.
     const early = await pub
       .simulateContract({ address: escrow, abi: escrowAbi, functionName: "release", args: [BigInt(3)], account: stranger })
       .then(() => null, (e: unknown) => String(e));
     expect(early).toContain("StillWaiting");
 
-    // Setelah 2 jam lewat, putaran penjadwal meneruskan pembayaran 3. Pemilik tidak bisa membatalkannya lagi.
+    // After 2 hours, a scheduler round releases payment 3. The owner can no longer cancel it.
     await pub.request({ method: "evm_increaseTime" as never, params: [7201] as never });
     await pub.request({ method: "evm_mine" as never, params: [] as never });
     const later = (await (await post(`Bearer ${SECRET}`)).json()) as { released: string[] };
@@ -299,24 +299,24 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     const late = await pub
       .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(3)], account: owner })
       .then(() => null, (e: unknown) => e);
-    expect(cancelRevertMessage(late)).toContain("sudah tidak ditahan");
+    expect(cancelRevertMessage(late)).toContain("no longer held");
     await client.close();
   });
 
-  it("riwayat (fitur 9): semua status, dengan waktu dan transaksi pembatalan atau penerusan", async () => {
+  it("history (feature 9): every status, with the time and transaction of the cancel or release", async () => {
     const rows = await readPaymentHistory(pub, escrow, owner, BigInt(0));
     const byId = new Map(rows.map((r) => [r.id, r]));
-    expect(byId.get("1")).toMatchObject({ status: "released", amount: U(12.5), note: "Sewa server" });
-    expect(byId.get("2")).toMatchObject({ status: "cancelled", amount: U(5), note: "Salah kirim" });
-    expect(byId.get("3")).toMatchObject({ status: "released", amount: U(3), note: "Belum waktunya" });
+    expect(byId.get("1")).toMatchObject({ status: "released", amount: U(12.5), note: "Server rental" });
+    expect(byId.get("2")).toMatchObject({ status: "cancelled", amount: U(5), note: "Sent by mistake" });
+    expect(byId.get("3")).toMatchObject({ status: "released", amount: U(3), note: "Not due yet" });
     for (const r of rows) {
       expect(r.payTx).toMatch(/^0x[0-9a-f]{64}$/);
       expect(r.closeTx).toMatch(/^0x[0-9a-f]{64}$/);
       expect(r.closedAt).toBeGreaterThanOrEqual(r.createdAt);
     }
-    // Pembayaran 3 baru diteruskan setelah waktunya maju 2 jam, jadi waktu tutupnya sesudah batas tunggunya.
+    // Payment 3 was released only after time moved 2 hours on, so it closed after its release time.
     expect(byId.get("3")!.closedAt!).toBeGreaterThanOrEqual(byId.get("3")!.releaseAt);
-    // Dompet lain tidak punya riwayat.
+    // Another wallet has no history.
     expect(await readPaymentHistory(pub, escrow, stranger, BigInt(0))).toEqual([]);
   });
 });

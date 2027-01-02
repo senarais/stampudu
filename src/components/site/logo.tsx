@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Tanda Stampudu: perangko kecil dengan cap pos bulat. Digambar sendiri. */
+/** The Stampudu mark: a small stamp with a round postmark. Our own drawing. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>

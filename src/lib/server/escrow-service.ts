@@ -19,10 +19,10 @@ import { releaseDuePayments } from "@/lib/server/release-due";
 export type EscrowDeps = {
   publicClient: PublicClient;
   walletClient: WalletClient<Transport, Chain | undefined, Account | undefined>;
-  /** Akun operator (relayer). Di server: akun dari RELAYER_PRIVATE_KEY. Di tes lokal: akun anvil yang terbuka. */
+  /** Operator (relayer) account. On the server: the RELAYER_PRIVATE_KEY account. In local tests: an unlocked anvil account. */
   account: Account | Address;
   escrow: Address;
-  /** Blok tempat kontrak dipasang, supaya pencarian riwayat tidak terlalu jauh. */
+  /** Block the contract was deployed at, so history searches don't go too far back. */
   fromBlock?: bigint;
 };
 
@@ -39,7 +39,7 @@ export type Mandate = {
 
 const iso = (seconds: bigint | number) => new Date(Number(seconds) * 1000).toISOString();
 
-/** Catatan pembayaran disimpan di kontrak sebagai bytes32: maksimal 31 byte teks. */
+/** The payment note is stored in the contract as bytes32: at most 31 bytes of text. */
 export function noteToMemo(note: string): `0x${string}` {
   const bytes = new TextEncoder().encode(note);
   if (bytes.length > 31) throw new PaymentError("note is too long: keep it under 32 bytes");
@@ -68,7 +68,7 @@ const REVERT_TEXT: Record<string, string> = {
   ERC20InsufficientBalance: "The owner's wallet does not have enough USDC.",
 };
 
-/** Ubah revert kontrak jadi pesan yang bisa dimengerti AI agent. Pesan asli dari node tidak diteruskan. */
+/** Turns a contract revert into a message an AI agent can understand. The raw node message is not passed on. */
 export function explainRevert(err: unknown): PaymentError {
   if (err instanceof PaymentError) return err;
   if (err instanceof BaseError) {
@@ -174,7 +174,7 @@ export function createEscrowService(deps: EscrowDeps) {
             if (p) return toView(ev.args.paymentId, p, await nowSeconds(), hash);
           }
         } catch {
-          /* log lain */
+          /* other log */
         }
       }
       throw new PaymentError("The payment was sent but Stampudu could not read it back yet.");
@@ -186,7 +186,7 @@ export function createEscrowService(deps: EscrowDeps) {
       return toView(paymentId, p, await nowSeconds());
     },
 
-    /** Penerusan otomatis: teruskan semua pembayaran yang masa tunggunya sudah habis (dipanggil penjadwal). */
+    /** Automatic release: releases every payment whose waiting period is over (called by the scheduler). */
     releaseDue: () => releaseDuePayments(deps),
 
     async listPayments(mandateId: bigint, limit: number): Promise<PaymentView[]> {
@@ -197,7 +197,7 @@ export function createEscrowService(deps: EscrowDeps) {
         address: escrow,
         abi: escrowAbi,
         eventName: "PaymentHeld",
-        // Disaring di sini supaya tidak bergantung pada dukungan filter topik tiap RPC.
+        // Filtered here so it doesn't depend on each RPC's topic filter support.
         fromBlock,
         toBlock: "latest",
       });

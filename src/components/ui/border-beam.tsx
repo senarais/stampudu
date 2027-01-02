@@ -1,6 +1,6 @@
-// Diambil dari Magic UI "Border Beam" (MIT): https://magicui.design/docs/components/border-beam
-// Sumber: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/border-beam.tsx
-// Dipakai dengan warna biru Stampudu (diatur lewat props saat dipakai).
+// Taken from Magic UI "Border Beam" (MIT): https://magicui.design/docs/components/border-beam
+// Source: https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/border-beam.tsx
+// Used with Stampudu blue (set through props where it is used).
 "use client"
 
 import { motion, type MotionStyle, type Transition } from "motion/react"

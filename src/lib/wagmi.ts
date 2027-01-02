@@ -5,8 +5,8 @@ import { readConfig } from "@/lib/config";
 const { rpcUrl } = readConfig();
 
 /**
- * Hanya Base Sepolia (testnet) dan hanya dompet yang sudah terpasang di browser (MetaMask).
- * Stampudu tidak membuat dompet dan tidak pernah melihat private key: semua tanda tangan terjadi di MetaMask.
+ * Base Sepolia (testnet) only, and only a wallet already installed in the browser (MetaMask).
+ * Stampudu creates no wallet and never sees a private key: every signature happens in MetaMask.
  */
 export const wagmiConfig = createConfig({
   chains: [baseSepolia],

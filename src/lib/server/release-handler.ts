@@ -4,9 +4,9 @@ import { ReleaseError } from "@/lib/server/release-due";
 import type { ReleaseRunStore } from "@/lib/server/release-runs";
 
 /**
- * POST /api/release, dipanggil penjadwal di Supabase (pg_cron + pg_net) setiap menit dengan
- * `Authorization: Bearer <CRON_SECRET>`. Tanpa rahasia yang cocok, permintaan ditolak, jadi orang lain tidak bisa
- * menghabiskan gas dompet relayer. Isi rahasia tidak pernah dikirim balik atau ditulis ke log.
+ * POST /api/release, called by the Supabase scheduler (pg_cron + pg_net) every minute with
+ * `Authorization: Bearer <CRON_SECRET>`. Without a matching secret the request is refused, so nobody else can
+ * spend the relayer wallet's gas. The secret is never sent back or written to logs.
  */
 export function createReleaseHandler(deps: {
   loadReal: () => RealContext;
@@ -17,13 +17,13 @@ export function createReleaseHandler(deps: {
   return async function POST(req: Request): Promise<Response> {
     const secret = deps.secret()?.trim();
     if (!secret || secret.length < 16) {
-      return Response.json({ error: "Penerusan otomatis belum disiapkan.", missing: ["CRON_SECRET"] }, { status: 503 });
+      return Response.json({ error: "Automatic release is not set up yet.", missing: ["CRON_SECRET"] }, { status: 503 });
     }
     const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (!safeEqual(given, secret)) return Response.json({ error: "Tidak diizinkan." }, { status: 401 });
+    if (!safeEqual(given, secret)) return Response.json({ error: "Not allowed." }, { status: 401 });
 
     const real = deps.loadReal();
-    if (!real.ok) return Response.json({ error: "Mode asli belum lengkap.", missing: real.missing }, { status: 503 });
+    if (!real.ok) return Response.json({ error: "Live mode is not fully set up.", missing: real.missing }, { status: 503 });
 
     const ranAt = new Date((deps.clock ?? Date.now)()).toISOString();
     const store = deps.runs?.() ?? null;

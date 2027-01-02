@@ -1,17 +1,17 @@
 /**
- * Tes ujung ke ujung dengan klien MCP sungguhan lewat HTTP (langkah "Tes dengan AI agent sungguhan lewat MCP").
+ * End-to-end test with a real MCP client over HTTP (the "Test with a real AI agent over MCP" step).
  *
- * Semuanya jalan di komputer ini, tanpa key Yang Mulia:
- * - anvil (blockchain lokal) dengan chain id Base Sepolia, kontrak StampuduEscrow sungguhan dan USDC tiruan;
- * - Supabase tiruan kecil (hanya tabel agent_tokens dan release_runs, di memori);
- * - aplikasi Stampudu hasil `next build` + `next start` (mode asli), di folder build terpisah `.next/mcp-lokal`;
- * - klien MCP resmi (@modelcontextprotocol/sdk) yang menyambung ke http://127.0.0.1:<port>/api/mcp seperti AI agent.
+ * Everything runs on this machine, with no real keys:
+ * - anvil (local blockchain) with the Base Sepolia chain id, the real StampuduEscrow contract and a mock USDC;
+ * - a small fake Supabase (only the agent_tokens and release_runs tables, in memory);
+ * - the Stampudu app from `next build` + `next start` (live mode), in a separate build folder `.next/mcp-local`;
+ * - the official MCP client (@modelcontextprotocol/sdk) connecting to http://127.0.0.1:<port>/api/mcp like an AI agent.
  *
- * Kunci operator diambil dari daftar akun bawaan yang dicetak anvil saat mulai, hanya disimpan di memori proses ini
- * dan diteruskan ke `next start` lewat ENV. Tidak pernah dicetak dan tidak ada di repo.
+ * The operator key comes from the list of built-in accounts anvil prints at start. It is kept only in this process's
+ * memory and passed to `next start` through ENV. It is never printed and is not in the repo.
  *
- * Jalankan: `npm run test:mcp-lokal` (butuh ANVIL_BIN atau anvil di PATH, dan `forge build` di folder contracts).
- * Tanpa STAMPUDU_MCP_LOKAL=1 tes ini dilewati karena membangun aplikasi sendiri (sekitar 1-2 menit).
+ * Run: `npm run test:mcp-local` (needs ANVIL_BIN or anvil on PATH, and `forge build` in the contracts folder).
+ * Without STAMPUDU_MCP_LOCAL=1 this test is skipped, because it builds the app itself (about 1-2 minutes).
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -30,12 +30,12 @@ import { textOf } from "./mcp-client";
 const root = path.resolve(__dirname, "../../../..");
 const anvilBin = process.env.ANVIL_BIN || "anvil";
 const out = path.join(root, "contracts/out");
-const enabled = process.env.STAMPUDU_MCP_LOKAL === "1";
+const enabled = process.env.STAMPUDU_MCP_LOCAL === "1";
 const ready =
   enabled && spawnSync(anvilBin, ["--version"]).status === 0 && existsSync(path.join(out, "StampuduEscrow.sol/StampuduEscrow.json"));
 
-const CHAIN_ID = 84532; // sama dengan Base Sepolia, supaya kode server yang dipakai persis kode untuk testnet
-const DIST = ".next/mcp-lokal";
+const CHAIN_ID = 84532; // same as Base Sepolia, so the server runs exactly the testnet code
+const DIST = ".next/mcp-local";
 const U = (n: number) => BigInt(Math.round(n * 1_000_000));
 const usdcAbi = parseAbi([
   "function mint(address to, uint256 amount)",
@@ -49,7 +49,7 @@ const artifact = (name: string) => {
 const freePort = () => 20000 + Math.floor(Math.random() * 20000);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Supabase tiruan: cukup untuk SupabaseTokenStore dan SupabaseReleaseRunStore. */
+/** Fake Supabase: enough for SupabaseTokenStore and SupabaseReleaseRunStore. */
 function fakeSupabase(serviceKey: string) {
   const tokens: Array<Record<string, string | null>> = [];
   const runs: Array<Record<string, unknown>> = [];
@@ -83,18 +83,18 @@ function fakeSupabase(serviceKey: string) {
   return { server, tokens, runs };
 }
 
-describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mode asli, blockchain lokal)", () => {
+describe.skipIf(!ready)("real MCP client over HTTP to the Stampudu app (live mode, local blockchain)", () => {
   const rpcPort = freePort();
   const appPort = rpcPort + 1;
   const rpc = `http://127.0.0.1:${rpcPort}`;
   const app = `http://127.0.0.1:${appPort}`;
   const chain = defineChain({
     id: CHAIN_ID,
-    name: "anvil (Base Sepolia lokal)",
+    name: "anvil (local Base Sepolia)",
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
     rpcUrls: { default: { http: [rpc] } },
   });
-  const serviceKey = randomBytes(24).toString("hex"); // kunci acak sekali pakai untuk Supabase tiruan
+  const serviceKey = randomBytes(24).toString("hex"); // one-time random key for the fake Supabase
   const cronSecret = randomBytes(24).toString("hex");
   const supa = fakeSupabase(serviceKey);
   let supaUrl = "";
@@ -112,13 +112,13 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     const transport = new StreamableHTTPClientTransport(new URL(`${app}/api/mcp`), {
       requestInit: { headers: { Authorization: `Bearer ${token}` } },
     });
-    const client = new Client({ name: "agen-tes-lokal", version: "1.0.0" });
+    const client = new Client({ name: "local-test-agent", version: "1.0.0" });
     await client.connect(transport);
     return client;
   };
 
   beforeAll(async () => {
-    // 1. blockchain lokal; kunci akun bawaan dibaca dari keluaran anvil, tidak dicetak
+    // 1. local blockchain; built-in account keys are read from anvil's output, never printed
     let anvilOut = "";
     anvil = spawn(anvilBin, ["--port", String(rpcPort), "--chain-id", String(CHAIN_ID)], { stdio: ["ignore", "pipe", "ignore"] });
     anvil.stdout!.on("data", (c) => (anvilOut += c));
@@ -135,11 +135,11 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     anvil.stdout!.removeAllListeners("data");
     anvil.stdout!.resume();
     const relayerKey = keys[1];
-    expect(relayerKey, "kunci akun bawaan anvil tidak terbaca").toMatch(/^0x[0-9a-f]{64}$/);
+    expect(relayerKey, "could not read anvil's built-in account key").toMatch(/^0x[0-9a-f]{64}$/);
     anvilOut = "";
     [owner, operator, , shop] = (await wallet.getAddresses()) as Address[];
 
-    // 2. kontrak sungguhan + USDC tiruan, izin bayar otomatis dengan masa tunggu 1 menit
+    // 2. real contract + mock USDC, auto-pay mandate with a 1-minute waiting period
     const deploy = async (name: string, args: unknown[] = []) => {
       const a = artifact(name);
       return (await pub.waitForTransactionReceipt({ hash: await wallet.deployContract({ abi: a.abi, bytecode: a.bytecode, args, account: owner }) }))
@@ -160,11 +160,11 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
       }),
     );
 
-    // 3. Supabase tiruan
+    // 3. fake Supabase
     await new Promise<void>((r) => supa.server.listen(0, "127.0.0.1", r));
     supaUrl = `http://127.0.0.1:${(supa.server.address() as AddressInfo).port}`;
 
-    // 4. aplikasi Stampudu mode asli: build lalu start
+    // 4. Stampudu app in live mode: build, then start
     const env = {
       ...process.env,
       STAMPUDU_DIST_DIR: DIST,
@@ -174,19 +174,19 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
       NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK: "0",
       NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL: rpc,
       NEXT_PUBLIC_SUPABASE_URL: supaUrl,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-lokal",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-local",
       SUPABASE_SERVICE_ROLE_KEY: serviceKey,
       RELAYER_PRIVATE_KEY: relayerKey,
       CRON_SECRET: cronSecret,
     };
     const build = spawnSync("npx", ["next", "build"], { cwd: root, env, encoding: "utf8" });
-    expect(build.status, "next build gagal").toBe(0);
+    expect(build.status, "next build failed").toBe(0);
     next = spawn("npx", ["next", "start", "-p", String(appPort), "-H", "127.0.0.1"], { cwd: root, env, stdio: "ignore", detached: true });
     for (let i = 0; i < 120; i++) {
       try {
         if ((await fetch(`${app}/api/status`)).ok) break;
       } catch {
-        /* belum siap */
+        /* not ready yet */
       }
       await sleep(500);
     }
@@ -197,23 +197,23 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
       try {
         process.kill(-next.pid);
       } catch {
-        /* sudah berhenti */
+        /* already stopped */
       }
     }
     anvil?.kill();
     supa.server.close();
   });
 
-  it("server melaporkan mode asli siap, dengan alamat operator dari kunci relayer", async () => {
+  it("the server reports live mode ready, with the operator address from the relayer key", async () => {
     const s = await (await fetch(`${app}/api/status`)).json();
     expect(s.real).toMatchObject({ ready: true, missing: [] });
     expect(s.real.operator.toLowerCase()).toBe(operator.toLowerCase());
     expect(s.release.ready).toBe(true);
   });
 
-  it("pemilik membuat token agent lewat HTTP dengan tanda tangan dompet, tanpa transaksi", async () => {
+  it("the owner creates an agent token over HTTP with a wallet signature, without a transaction", async () => {
     const issuedAt = new Date().toISOString();
-    const body = { address: owner, mandateId: "1", label: "Agen Lokal", issuedAt };
+    const body = { address: owner, mandateId: "1", label: "Local agent", issuedAt };
     const signature = await wallet.signMessage({ account: owner, message: tokenMessage(body) });
     const nonce = await pub.getTransactionCount({ address: owner });
     const res = await fetch(`${app}/api/agent-tokens`, { method: "POST", body: JSON.stringify({ ...body, signature }) });
@@ -221,11 +221,11 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     agentToken = (await res.json()).token;
     expect(agentToken).toMatch(/^stp_live_/);
     expect(supa.tokens).toHaveLength(1);
-    expect(supa.tokens[0].token_hash).not.toContain(agentToken); // hanya hash yang disimpan
+    expect(supa.tokens[0].token_hash).not.toContain(agentToken); // only the hash is stored
     expect(await pub.getTransactionCount({ address: owner })).toBe(nonce);
   });
 
-  it("klien MCP melihat alat bayar Stampudu dan instruksi mode asli", async () => {
+  it("the MCP client sees the Stampudu pay tools and the live-mode instructions", async () => {
     const client = await mcp();
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
     expect(tools).toEqual(["get_payment", "get_spending_limit", "list_payments", "pay"]);
@@ -235,9 +235,9 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     await client.close();
   });
 
-  it("alur dibatalkan: agent bayar, uang ditahan kontrak, pemilik batalkan, uang kembali", async () => {
+  it("cancelled flow: the agent pays, the contract holds the money, the owner cancels, the money comes back", async () => {
     const client = await mcp();
-    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "12.5", note: "Salah kirim" } });
+    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "12.5", note: "Sent by mistake" } });
     expect(res.isError, textOf(res)).toBeFalsy();
     const p = res.structuredContent as Record<string, string>;
     expect(p).toMatchObject({ id: "1", status: "held", amount_usdc: "12.50", mode: "real" });
@@ -253,9 +253,9 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     await client.close();
   });
 
-  it("alur didiamkan: setelah masa tunggu, penjadwal meneruskan uang ke penerima", async () => {
+  it("left-alone flow: after the waiting period, the scheduler releases the money to the recipient", async () => {
     const client = await mcp();
-    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "7", note: "Langganan API" } });
+    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "7", note: "API subscription" } });
     expect(res.isError, textOf(res)).toBeFalsy();
     expect((res.structuredContent as Record<string, string>).id).toBe("2");
 
@@ -265,7 +265,7 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
 
     await pub.request({ method: "evm_increaseTime" as never, params: [61] as never });
     await pub.request({ method: "evm_mine" as never, params: [] as never });
-    const wrong = await fetch(`${app}/api/release`, { method: "POST", headers: { Authorization: "Bearer salah-salah-salah-salah" } });
+    const wrong = await fetch(`${app}/api/release`, { method: "POST", headers: { Authorization: "Bearer wrong-wrong-wrong-wrong" } });
     expect(wrong.status).toBe(401);
     const run = await fetch(`${app}/api/release`, { method: "POST", headers: { Authorization: `Bearer ${cronSecret}` } });
     expect(run.status).toBe(200);
@@ -283,7 +283,7 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     await client.close();
   });
 
-  it("batas izin dan penerima aneh ditolak dengan pesan yang dimengerti agent", async () => {
+  it("mandate limits and odd recipients are refused with messages the agent understands", async () => {
     const client = await mcp();
     const over = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "25" } });
     expect(over.isError).toBe(true);
@@ -295,7 +295,7 @@ describe.skipIf(!ready)("klien MCP sungguhan lewat HTTP ke aplikasi Stampudu (mo
     await client.close();
   });
 
-  it("token palsu ditolak sebelum sampai ke alat MCP", async () => {
+  it("a fake token is refused before it reaches the MCP tools", async () => {
     await expect(mcp("stp_live_" + "x".repeat(43))).rejects.toThrow();
   });
 });

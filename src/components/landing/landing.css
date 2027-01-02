@@ -1,7 +1,7 @@
 /*
- * Gaya khusus halaman depan. Semuanya ada di bawah .lp, jadi halaman lain tidak ikut berubah.
- * Token mengikuti DESIGN.md "Mercury" (awesome-design-md): dunia malam #171721, dunia siang #fbfcfd,
- * satu warna aksi #5266eb, teks tipis 360 sampai 480, pil lembut, kartu dibedakan lewat isi, bukan garis.
+ * Styles for the home page only. Everything is under .lp, so other pages don't change.
+ * Tokens follow the "Mercury" DESIGN.md (awesome-design-md): night world #171721, day world #fbfcfd,
+ * one action color #5266eb, light text weights 360 to 480, soft pills, cards set apart by content, not borders.
  */
 .lp {
   --night: #171721;
@@ -58,12 +58,12 @@
 }
 .lp .lp-night { background: var(--paper); }
 
-/* Komponen bersama (logo, label mode) ikut huruf dan warna halaman ini. */
+/* Shared components (logo, mode label) follow this page's type and colors. */
 .lp .font-wide { font-variation-settings: normal; font-weight: 480; letter-spacing: 0; }
 .lp [data-testid="mode-banner"] button { color: var(--link); }
 .lp [data-testid="mode-banner"] .uppercase { text-transform: none; letter-spacing: 0; font-weight: 480; font-size: 12px; }
 
-/* Huruf */
+/* Type */
 .lp-display { font-size: clamp(38px, 5.2vw, 60px); line-height: 1.08; font-weight: 480; letter-spacing: -0.012em; text-wrap: balance; }
 .lp-h2 { font-size: clamp(30px, 3.6vw, 42px); line-height: 1.15; font-weight: 480; letter-spacing: -0.006em; text-wrap: balance; }
 .lp-h3 { font-size: clamp(21px, 1.9vw, 24px); line-height: 1.25; font-weight: 480; text-wrap: balance; }
@@ -72,7 +72,7 @@
 .lp-wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
 @media (min-width: 768px) { .lp-wrap { padding-inline: 32px; } }
 
-/* Pil */
+/* Pills */
 .lp-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 44px; padding-inline: 22px; border-radius: 40px; white-space: nowrap;
@@ -86,7 +86,7 @@
 .lp-pill-sm { height: 40px; padding-inline: 18px; font-size: 15px; }
 .lp a:focus-visible, .lp button:focus-visible { outline: 2px solid var(--periwinkle); outline-offset: 3px; }
 
-/* Langit: --p 0 = tengah malam, 1 = pagi */
+/* Sky: --p 0 = midnight, 1 = morning */
 .lp-hero, .lp-close, .lp-sky { --R: 440px; --A: 20deg; }
 .lp-sky {
   --p: 0.1;
@@ -147,7 +147,7 @@
 .lp-swap { animation: lp-swap 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes lp-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* Langkah */
+/* Steps */
 .lp-step { transition: opacity 0.4s; }
 @media (min-width: 1024px) {
   .lp-step { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; }
@@ -162,7 +162,7 @@
 @media (min-width: 1024px) { .lp-scene .lp-sky { --R: 620px; } }
 .lp-slip { border-radius: 12px; background: rgba(30, 30, 42, 0.86); color: #ededf3; }
 
-/* Malam jadi pagi: halaman siang naik sebagai cakrawala */
+/* Night to morning: the day page rises as the horizon */
 .lp-dawnband { --day: #fbfcfd; position: relative; overflow: hidden; height: clamp(300px, 38vw, 480px);
   background: linear-gradient(180deg, #171721 0%, #222345 26%, #414896 50%, #8a8cd2 70%, #d9bfd6 84%, #f6d3bd 100%); }
 .lp-dawnband::before { content: ""; position: absolute; left: 50%; top: 74%; width: min(1500px, 220vw); height: 118%; transform: translate(-50%, -50%);
@@ -173,7 +173,7 @@
 [data-theme="dark"] .lp-dawnband { --day: #171721; background: linear-gradient(180deg, #171721 0%, #1f2040 45%, #373c80 100%); }
 [data-theme="dark"] .lp-dawnband::before { background: radial-gradient(closest-side, rgba(200, 208, 255, 0.85), rgba(130, 142, 240, 0.45) 28%, rgba(82, 102, 235, 0.14) 60%, transparent); }
 
-/* Kartu kendali */
+/* Control cards */
 .lp-card { border-radius: 16px; padding: 24px; background: var(--card); display: flex; flex-direction: column; min-width: 0; }
 @media (min-width: 768px) { .lp-card { padding: 32px; } }
 .lp-choice { height: 44px; padding-inline: 15px; border-radius: 40px; font-size: 15px; font-weight: 420; color: var(--ink-soft); background: transparent; transition: background-color 0.18s, color 0.18s; white-space: nowrap; }
@@ -191,7 +191,7 @@
 .lp-frame { border-radius: 16px; padding: 8px; background: rgba(255, 255, 255, 0.34); }
 [data-theme="dark"] .lp-frame { background: rgba(255, 255, 255, 0.08); }
 
-/* Penutup */
+/* Closing */
 .lp-close { --horizon: 380px; position: relative; overflow: hidden; }
 @media (min-width: 768px) { .lp-close { --horizon: 400px; } }
 
