@@ -207,13 +207,18 @@ function HeldList({
           </p>
         )}
       </div>
-      <Link
-        href="/app/bisa-dibatalkan"
-        className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
-        data-testid="open-cancellable-page"
-      >
-        Buka halaman semua yang bisa dibatalkan <ArrowRight size={14} />
-      </Link>
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+        <Link
+          href="/app/bisa-dibatalkan"
+          className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
+          data-testid="open-cancellable-page"
+        >
+          Buka halaman semua yang bisa dibatalkan <ArrowRight size={14} />
+        </Link>
+        <Link href="/app/riwayat" className="inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline" data-testid="open-history-page">
+          Lihat riwayat <ArrowRight size={14} />
+        </Link>
+      </div>
 
       {held === null ? (
         <div className="mt-4 h-40 animate-pulse rounded-[var(--radius-btn)] bg-paper" />

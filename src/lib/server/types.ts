@@ -9,6 +9,8 @@ export type PaymentView = {
   release_at: string;
   /** Selama status "held" dan sebelum release_at, pemilik dompet masih bisa membatalkan. */
   cancellable_until: string | null;
+  /** Kapan pembayaran dibatalkan atau diteruskan, kalau diketahui (mode contoh). */
+  closed_at?: string | null;
   tx_hash?: string;
   mode: "real" | "demo";
 };
