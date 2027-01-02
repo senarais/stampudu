@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { CancelControl, useCancelPayment } from "@/components/app/cancel-payment";
 import { ArrowRight, Hourglass, Loader2, Save } from "lucide-react";
-import { hexToString, type Address } from "viem";
+import { type Address } from "viem";
 import { useConnection, usePublicClient, useWriteContract } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
 import { Button } from "@/components/ui/button";
@@ -25,13 +26,12 @@ import { useStored } from "@/lib/local-store";
 import { DELAY_OPTIONS, delayLabel, fromStored, toStored, type MandateLimits } from "@/lib/mandate";
 import { asPayments, callTool, PAYMENTS_CHANGED } from "@/lib/mcp-call";
 import { retargetDemoToken } from "@/lib/agent-token";
-import { decimalToUsdc } from "@/lib/usdc";
+import { heldFromView, readHeldPayments, type HeldPayment } from "@/lib/held-payments";
 import { useMode } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-/** Satu pembayaran yang uangnya masih ditahan. */
-export type HeldPayment = { id: string; amount: bigint; recipient: string; note: string; createdAt: number; releaseAt: number };
+export type { HeldPayment } from "@/lib/held-payments";
 
 /**
  * Bagian "Masa tunggu" (Checklist 4): berapa lama uang dari agent ditahan sebelum diteruskan, cara mengubahnya,
@@ -207,6 +207,13 @@ function HeldList({
           </p>
         )}
       </div>
+      <Link
+        href="/app/bisa-dibatalkan"
+        className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-blue hover:underline"
+        data-testid="open-cancellable-page"
+      >
+        Buka halaman semua yang bisa dibatalkan <ArrowRight size={14} />
+      </Link>
 
       {held === null ? (
         <div className="mt-4 h-40 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
@@ -262,17 +269,6 @@ function HeldRow({ p, now, onCancel }: { p: HeldPayment; now: number | null; onC
   );
 }
 
-function fromView(p: { id: string; amount_usdc: string; recipient: string; note: string; created_at: string; release_at: string }): HeldPayment {
-  return {
-    id: p.id,
-    amount: decimalToUsdc(p.amount_usdc) ?? BigInt(0),
-    recipient: p.recipient,
-    note: p.note,
-    createdAt: Date.parse(p.created_at),
-    releaseAt: Date.parse(p.release_at),
-  };
-}
-
 function usePaymentsChanged(cb: () => void) {
   useEffect(() => {
     window.addEventListener(PAYMENTS_CHANGED, cb);
@@ -298,7 +294,7 @@ function DemoWaiting() {
   const load = useCallback(async () => {
     if (!token) return setHeld([]);
     const r = await callTool(token, "list_payments", { status: "held", limit: 20 });
-    setHeld(r.ok ? asPayments(r.data).map(fromView) : []);
+    setHeld(r.ok ? asPayments(r.data).map(heldFromView) : []);
   }, [token]);
 
   useEffect(() => {
@@ -376,29 +372,7 @@ function RealWaiting() {
   const loadHeld = useCallback(async () => {
     if (!publicClient || !escrowAddress || !address) return setHeld([]);
     try {
-      const latest = await publicClient.getBlockNumber({ cacheTime: 0 });
-      const fromBlock = escrowDeployBlock ?? (latest > BigInt(9000) ? latest - BigInt(9000) : BigInt(0));
-      const logs = await publicClient.getContractEvents({
-        address: escrowAddress as Address,
-        abi: escrowAbi,
-        eventName: "PaymentHeld",
-        args: { payer: address },
-        fromBlock,
-        toBlock: "latest",
-      });
-      const ids = [...new Set(logs.map((l) => l.args.paymentId!))].slice(-30);
-      const rows = await Promise.all(
-        ids.map(async (id): Promise<HeldPayment | null> => {
-          const p = await publicClient.readContract({ address: escrowAddress as Address, abi: escrowAbi, functionName: "getPayment", args: [id] });
-          if (p.status !== 1) return null; // 1 = masih ditahan
-          let note = "";
-          try {
-            note = hexToString(p.memo, { size: 32 }).replace(/\0+$/, "");
-          } catch {}
-          return { id: id.toString(), amount: p.amount, recipient: p.recipient, note, createdAt: Number(p.createdAt) * 1000, releaseAt: Number(p.releaseAt) * 1000 };
-        }),
-      );
-      setHeld(rows.filter((r) => r !== null));
+      setHeld(await readHeldPayments(publicClient, escrowAddress as Address, address, escrowDeployBlock));
     } catch {
       setHeld([]);
       setError("Pembayaran yang ditahan belum bisa dibaca dari Base Sepolia. Coba muat ulang halaman.");
