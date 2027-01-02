@@ -11,7 +11,7 @@ export function LandingHeader() {
         <Link href="/" aria-label="Stampudu, home page" className="flex min-h-11 items-center">
           <Logo />
         </Link>
-        <nav aria-label="Utama" className="hidden items-center gap-7 text-[15px] font-[420] text-ink-soft md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] font-[420] text-ink-soft md:flex">
           <Link href="/#how-it-works" className="py-2 transition-colors hover:text-ink">How it works</Link>
           <Link href="/#controls" className="py-2 transition-colors hover:text-ink">Controls</Link>
           <Link href="/#developers" className="py-2 transition-colors hover:text-ink">Developers</Link>
