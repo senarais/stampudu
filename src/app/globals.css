@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --paper: #eef1f4;
+  --surface: #ffffff;
+  --ink: #1b2233;
+  --ink-soft: #5a6478;
+  --line: #d5dbe3;
+  --blue: #0052ff;
+  --blue-soft: #e5edff;
+  --red: #d6342c;
+  --red-soft: #fbe9e8;
+  --green: #1f7a4d;
+  --green-soft: #e4f2ea;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #0e1320;
+  --surface: #161c2c;
+  --ink: #e8ecf3;
+  --ink-soft: #9aa4b8;
+  --line: #2a3247;
+  --blue: #3d7bff;
+  --blue-soft: #16244a;
+  --red: #f0615a;
+  --red-soft: #3a1c1f;
+  --green: #3fb37a;
+  --green-soft: #12301f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-btn: 6px;
+  --radius-stamp: 2px;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-wide {
+  font-variation-settings: "wdth" 115;
+}
+
+/* Tepi bergerigi perangko: lubang kecil berwarna latar di sepanjang keempat tepi. */
+.stamp-edge {
+  --behind: var(--paper);
+  --dot: radial-gradient(circle, var(--behind) 4.5px, transparent 5px);
+  background:
+    var(--dot) 0 -7px / 14px 14px repeat-x,
+    var(--dot) 0 calc(100% + 7px) / 14px 14px repeat-x,
+    var(--dot) -7px 0 / 14px 14px repeat-y,
+    var(--dot) calc(100% + 7px) 0 / 14px 14px repeat-y,
+    var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes stamp-in {
+  from {
+    transform: rotate(-12deg) scale(1.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-12deg) scale(1);
+    opacity: 0.85;
+  }
+}
