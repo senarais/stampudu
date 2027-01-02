@@ -1,6 +1,6 @@
 import { demoPayments } from "@/lib/demo-data";
 import { usdcToDecimal } from "@/lib/usdc";
-import { parseDemoLimits } from "@/lib/mandate";
+import { demoStateKey, parseDemoLimits } from "@/lib/mandate";
 import type { EscrowService } from "@/lib/server/escrow-service";
 import type { TokenRecord } from "@/lib/server/token-store";
 import { PaymentError, type PaymentBackend, type PaymentView } from "@/lib/server/types";
@@ -64,7 +64,7 @@ function sampleViews(now: number): PaymentView[] {
 }
 
 export function demoBackend(token: string, label = "Agent contoh", clock: () => number = Date.now): PaymentBackend {
-  const state = demoState(token);
+  const state = demoState(demoStateKey(token));
   // Token contoh dari halaman membawa batas izin yang diatur pemilik. Token lama tanpa batas memakai batas bawaan.
   const own = parseDemoLimits(token);
   const L = own ?? DEMO_LIMITS;

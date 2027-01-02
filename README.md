@@ -29,6 +29,18 @@ dan setiap pembayaran tetap ditahan selama masa tunggu.
 - Mode contoh: izin disimpan di browser dan batasnya ikut tertulis di token `stp_demo_L…`, jadi server contoh
   memeriksa batas yang sama.
 
+## Masa tunggu
+
+Bagian "Masa tunggu" di `/app` menampilkan masa tunggu izin yang dipakai, contoh kapan uang sampai kalau agent membayar
+sekarang, dan semua uang yang sedang ditahan beserta sisa waktunya. Masa tunggu bisa diubah (1 jam, 6 jam, 24 jam,
+3 hari). Perubahan hanya berlaku untuk pembayaran berikutnya; yang sudah ditahan tetap memakai waktu lamanya, sama
+seperti di kontrak (`releaseAt` dihitung saat `pay`).
+
+- Mode asli: `updateMandate` dengan batas lain tetap sama (satu konfirmasi MetaMask, gas testnet). Uang yang ditahan
+  dibaca dari event `PaymentHeld` milik dompet ini lalu `getPayment`.
+- Mode contoh: izin di browser diperbarui dan token agent ikut diperbarui otomatis. Data contoh di server memakai bagian
+  acak token sebagai kunci, jadi sisa batas dan pembayaran lama tidak hilang.
+
 ## Server MCP untuk AI agent
 
 Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.

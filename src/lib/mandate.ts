@@ -22,6 +22,16 @@ export const DELAY_OPTIONS = [
   { seconds: 3 * 24 * 60 * 60, label: "3 hari", hint: "Untuk tagihan besar" },
 ] as const;
 
+/** "24 jam", "3 hari", "1 hari 6 jam", "90 mnt" ... untuk menampilkan masa tunggu. */
+export function delayLabel(seconds: number): string {
+  const preset = DELAY_OPTIONS.find((o) => o.seconds === seconds);
+  if (preset) return preset.label;
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return [d && `${d} hari`, h && `${h} jam`, m && `${m} mnt`].filter(Boolean).join(" ") || `${seconds} dtk`;
+}
+
 export const EXPIRY_OPTIONS = [
   { days: 7, label: "7 hari" },
   { days: 30, label: "30 hari" },
@@ -79,6 +89,15 @@ export function parseDemoLimits(token: string): MandateLimits | null {
   const delay = Number(m[3]);
   if (per <= BigInt(0) || per > total || delay < MIN_DELAY || delay > MAX_DELAY) return null;
   return { maxPerPayment: per, totalLimit: total, delaySeconds: delay, expiresAt: Number(m[4]) };
+}
+
+/**
+ * Kunci data contoh di server: bagian acak token saja, tanpa batasnya. Jadi kalau pemilik mengubah masa tunggu
+ * atau batas izin, pembayaran contoh yang sudah ada dan jumlah yang sudah terpakai tetap ikut, seperti di kontrak.
+ */
+export function demoStateKey(token: string): string {
+  const m = DEMO_LIMITS_RE.exec(token);
+  return m ? token.slice(m[0].length) : token;
 }
 
 export const sameLimits = (a: MandateLimits | null, b: MandateLimits | null) =>

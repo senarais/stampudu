@@ -4,7 +4,7 @@
  * - stp_demo_...  token mode contoh, dibuat di browser, hanya bisa memakai data karangan.
  * - stp_live_...  token mode asli, dibuat server setelah pemilik dompet menandatangani pesan di MetaMask.
  */
-import { encodeDemoLimits, type MandateLimits } from "@/lib/mandate";
+import { demoStateKey, encodeDemoLimits, type MandateLimits } from "@/lib/mandate";
 
 export const DEMO_TOKEN_RE = /^stp_demo_[A-Za-z0-9_-]{8,64}$/;
 export const LIVE_TOKEN_RE = /^stp_live_[A-Za-z0-9_-]{43}$/;
@@ -26,6 +26,10 @@ export function randomPart(bytes: number): string {
  */
 export const newDemoToken = (limits?: MandateLimits) =>
   `stp_demo_${limits ? `${encodeDemoLimits(limits)}_` : ""}${randomPart(12)}`;
+
+/** Token contoh yang sama (bagian acaknya tetap) dengan batas izin baru, misalnya setelah masa tunggu diubah. */
+export const retargetDemoToken = (token: string, limits: MandateLimits) =>
+  `stp_demo_${encodeDemoLimits(limits)}_${demoStateKey(token)}`;
 
 /** Pesan yang ditandatangani pemilik dompet di MetaMask untuk membuat token asli. Tidak memindahkan uang. */
 export function tokenMessage(p: { address: string; mandateId: string; label: string; issuedAt: string }): string {

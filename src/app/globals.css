@@ -48,6 +48,14 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --radius-btn: 6px;
   --radius-stamp: 2px;
+  --animate-shine: shine var(--duration) infinite linear;
+}
+
+/* Untuk Shine Border (Magic UI). */
+@keyframes shine {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  to { background-position: 0% 0%; }
 }
 
 html {
