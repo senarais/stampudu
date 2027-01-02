@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const LOGOS = {
   metamask: { src: "/logos/metamask-fox.svg", alt: "MetaMask" },
   base: { src: "/logos/base-square-blue.svg", alt: "Base" },
+  usdc: { src: "/logos/usdc.svg", alt: "USDC" },
 } as const;
 
 export type BrandLogoName = keyof typeof LOGOS;

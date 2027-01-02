@@ -213,7 +213,9 @@ function ConnectedCard({
           <div className="mt-3"><NetworkChip /></div>
         </div>
         <div className="md:ml-auto md:text-right">
-          <p className="text-sm text-ink-soft">Test USDC balance</p>
+          <p className="flex items-center gap-1.5 text-sm text-ink-soft md:justify-end">
+            <BrandLogo name="usdc" size={16} decorative /> Test USDC balance
+          </p>
           <p className="font-wide text-3xl font-extrabold tabular-nums" data-testid="wallet-balance">
             {balance !== undefined ? formatUsdc(balance) : balanceError ? "unreadable" : "…"}
           </p>

@@ -19,6 +19,7 @@ test.describe("real logos", () => {
     await page.getByTestId("connect-button").click();
     await expect(page.getByTestId("wallet-connected")).toContainText("Demo wallet connected");
     await expectLoaded(page.getByTestId("wallet-connected").locator('img[data-logo="base"]'));
+    await expectLoaded(page.getByTestId("wallet-connected").locator('img[data-logo="usdc"]'));
     if (shots) await page.screenshot({ path: `${shots}/logos-demo-wallet-${info.project.name}.png` });
   });
 
@@ -31,7 +32,7 @@ test.describe("real logos", () => {
   });
 
   test("the logo files are served as SVG", async ({ request }) => {
-    for (const file of ["metamask-fox.svg", "base-square-blue.svg"]) {
+    for (const file of ["metamask-fox.svg", "base-square-blue.svg", "usdc.svg"]) {
       const res = await request.get(`/logos/${file}`);
       expect(res.status(), file).toBe(200);
       expect(res.headers()["content-type"], file).toContain("image/svg+xml");
