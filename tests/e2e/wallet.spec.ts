@@ -101,7 +101,7 @@ test.describe("hubungkan dompet", () => {
     await expect(page.getByTestId("wallet-connected")).toBeVisible();
     await page.getByRole("button", { name: "Putuskan" }).click();
     await expect(page.getByTestId("connect-button")).toBeVisible();
-    expect(errors).toEqual([]);
+    expect(errors, errors.join("\n")).toEqual([]);
   });
 
   test("mode asli tanpa MetaMask: tidak crash, ada jalan ke mode contoh", async ({ page }, info) => {

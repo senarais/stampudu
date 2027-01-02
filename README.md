@@ -16,6 +16,19 @@ Tanpa ENV apa pun, aplikasi otomatis jalan di **mode contoh** (data buatan, ada 
 Mode contoh juga bisa dibuka kapan saja lewat `?mode=contoh`, dan mode asli lewat `?mode=asli`.
 Daftar ENV ada di `.env.example`. Isinya disimpan di GitHub Secrets / Vercel, tidak pernah di-commit.
 
+## Izin bayar otomatis
+
+Pemilik dompet mengatur izin sekali di `/app`: maksimal per pembayaran, batas total, masa tunggu dan lama berlaku.
+Setelah itu agent membayar sendiri lewat MCP tanpa menunggu persetujuan, tapi kontrak menolak apa pun di luar batas,
+dan setiap pembayaran tetap ditahan selama masa tunggu.
+
+- Mode asli: MetaMask meminta `approve` USDC ke kontrak (sebesar batas total, kalau izin USDC belum cukup), lalu
+  `createMandate` dengan operator = dompet relayer server. Nomor izin otomatis dipakai di bagian token agent.
+  Daftar izin dibaca dari event `MandateCreated` mulai blok `NEXT_PUBLIC_ESCROW_DEPLOY_BLOCK` (kalau kosong, 9000 blok
+  terakhir). Izin bisa dicabut (`revokeMandate`).
+- Mode contoh: izin disimpan di browser dan batasnya ikut tertulis di token `stp_demo_L…`, jadi server contoh
+  memeriksa batas yang sama.
+
 ## Server MCP untuk AI agent
 
 Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.
