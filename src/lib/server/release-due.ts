@@ -78,7 +78,7 @@ export async function releaseDuePayments(deps: ReleaseDeps): Promise<ReleaseResu
       const ev = decodeEventLog({ abi: escrowAbi, data: log.data, topics: log.topics });
       if (ev.eventName === "PaymentReleased") released.push(ev.args.paymentId.toString());
     } catch {
-      /* log lain */
+      /* another log */
     }
   }
   return { checked, due: batch.map(String), released, tx_hash: hash };

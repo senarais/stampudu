@@ -26,7 +26,7 @@ export async function callTool(token: string, name: string, args: Record<string,
   const body = (await res.json().catch(() => null)) as
     | { result?: { isError?: boolean; content?: Array<{ text?: string }>; structuredContent?: Record<string, unknown> }; error?: { message?: string }; message?: string }
     | null;
-  if (!res.ok || !body) return { ok: false, status: res.status, text: body?.message ?? `Server menjawab ${res.status}.` };
+  if (!res.ok || !body) return { ok: false, status: res.status, text: body?.message ?? `The server answered ${res.status}.` };
   if (body.error) return { ok: false, text: body.error.message ?? "The MCP server refused the request." };
   const text = (body.result?.content ?? []).map((c) => c.text ?? "").join("\n");
   if (body.result?.isError || !body.result?.structuredContent) return { ok: false, text };
