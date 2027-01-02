@@ -3,7 +3,8 @@ import { Logo } from "@/components/site/logo";
 import { NetworkChip } from "@/components/site/network-chip";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { ModeBanner } from "@/components/site/mode-banner";
-import { buttonClass } from "@/components/ui/button";
+import { NotificationCenter } from "@/components/site/notification-center";
+import { OpenAppLink } from "@/components/site/open-app-link";
 
 export function SiteHeader() {
   return (
@@ -19,8 +20,9 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <NetworkChip className="hidden sm:inline-flex" />
+          <NotificationCenter />
           <ThemeToggle />
-          <Link href="/app" className={buttonClass("primary", "sm")}>Buka aplikasi</Link>
+          <OpenAppLink />
         </div>
       </div>
     </header>

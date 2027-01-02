@@ -49,7 +49,7 @@ export function Stamp({
 
   return (
     <article
-      className={cn("stamp-edge relative w-full max-w-[380px] p-[14px]", className)}
+      className={cn("stamp-edge relative w-full min-w-0 max-w-[380px] p-[14px]", className)}
       style={behind ? ({ "--behind": behind } as React.CSSProperties) : undefined}
       data-testid="stamp"
       data-status={status}
