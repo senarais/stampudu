@@ -16,10 +16,12 @@ export type MandateLimits = {
 };
 
 export const DELAY_OPTIONS = [
+  { seconds: 60, label: "1 menit", hint: "Untuk mencoba penerusan" },
   { seconds: 60 * 60, label: "1 jam", hint: "Untuk tes cepat" },
   { seconds: 6 * 60 * 60, label: "6 jam", hint: "Masih bisa dicek hari itu" },
   { seconds: 24 * 60 * 60, label: "24 jam", hint: "Disarankan" },
   { seconds: 3 * 24 * 60 * 60, label: "3 hari", hint: "Untuk tagihan besar" },
+  { seconds: 7 * 24 * 60 * 60, label: "7 hari", hint: "Untuk tagihan bulanan" },
 ] as const;
 
 /** "24 jam", "3 hari", "1 hari 6 jam", "90 mnt" ... untuk menampilkan masa tunggu. */

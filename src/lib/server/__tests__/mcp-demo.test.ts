@@ -178,7 +178,35 @@ describe("tombol batalkan (fitur 5), mode contoh", () => {
     const token = newDemoToken(r.limits);
     const p = await demoBackend(token, "tes", clock).pay({ recipient: RECIPIENT, amount: BigInt(5_000_000), note: "" });
     now += 3600 * 1000;
-    expect(() => cancelDemoPayment(token, p.id, clock)).toThrow(/sudah habis/);
+    // Begitu masa tunggu habis, penjadwal contoh sudah meneruskannya, jadi tidak bisa dibatalkan lagi.
+    expect(() => cancelDemoPayment(token, p.id, clock)).toThrow(/sudah tidak ditahan/);
     expect(() => cancelDemoPayment(token, "tidak-ada", clock)).toThrow(/tidak ditemukan/);
+  });
+});
+
+describe("penerusan otomatis (fitur 6), mode contoh", () => {
+  it("setelah masa tunggu habis, pembayaran diteruskan sendiri; sebelum itu tetap ditahan", async () => {
+    const { demoBackend } = await import("@/lib/server/backends");
+    const { parseMandateForm } = await import("@/lib/mandate");
+    const { newDemoToken } = await import("@/lib/agent-token");
+    let now = Date.now();
+    const clock = () => now;
+    const r = parseMandateForm({ perPayment: "10", total: "20", delaySeconds: 60, days: 7 }, now);
+    if (!r.ok) throw new Error(r.error);
+    const token = newDemoToken(r.limits);
+    const b = demoBackend(token, "tes", clock);
+    const p = await b.pay({ recipient: RECIPIENT, amount: BigInt(3_000_000), note: "Kopi" });
+    expect(Date.parse(p.release_at) - Date.parse(p.created_at)).toBe(60_000);
+
+    now += 59_000;
+    expect((await b.get(p.id))!.status).toBe("held");
+    now += 1_000;
+    const got = (await b.get(p.id))!;
+    expect(got.status).toBe("released");
+    expect(got.cancellable_until).toBeNull();
+    expect((await b.list({ status: "held", limit: 20 })).some((x) => x.id === p.id)).toBe(false);
+    expect((await b.list({ status: "released", limit: 20 })).some((x) => x.id === p.id)).toBe(true);
+    // Uang yang sudah diteruskan tetap terhitung terpakai: sisa batas tidak kembali.
+    expect((await b.limits()).remaining_usdc).toBe("17.00");
   });
 });

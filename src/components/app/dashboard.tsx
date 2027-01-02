@@ -5,6 +5,7 @@ import { WalletPanel } from "@/components/app/wallet-panel";
 import { AgentPanel } from "@/components/app/agent-panel";
 import { MandatePanel } from "@/components/app/mandate-panel";
 import { WaitingPanel } from "@/components/app/waiting-panel";
+import { ReleasePanel } from "@/components/app/release-panel";
 
 /** Kerangka halaman aplikasi. Fitur-fitur dari Checklist mengisi bagian ini satu per satu. */
 export function Dashboard() {
@@ -23,6 +24,9 @@ export function Dashboard() {
       </div>
       <div className="mt-6">
         <WaitingPanel />
+      </div>
+      <div className="mt-6">
+        <ReleasePanel />
       </div>
       <div className="mt-6">
         <AgentPanel />
