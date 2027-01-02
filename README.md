@@ -41,6 +41,17 @@ seperti di kontrak (`releaseAt` dihitung saat `pay`).
 - Mode contoh: izin di browser diperbarui dan token agent ikut diperbarui otomatis. Data contoh di server memakai bagian
   acak token sebagai kunci, jadi sisa batas dan pembayaran lama tidak hilang.
 
+## Batalkan pembayaran
+
+Selama masa tunggu, setiap pembayaran yang ditahan punya tombol "Batalkan pembayaran" (di daftar "Sedang ditahan" dan di
+perangko pembayaran agent). Ada satu langkah konfirmasi supaya tidak terpencet tanpa sengaja. Agent tidak punya tool untuk
+membatalkan; hanya pemilik dompet yang bisa.
+
+- Mode asli: MetaMask pemilik memanggil `cancel(paymentId)` langsung ke kontrak (tidak lewat server). USDC kembali ke
+  dompet pemilik dan sisa batas izin bertambah lagi. Kontrak menolak kalau bukan pembayar (`NotOwner`), sudah tidak
+  ditahan (`NotHeld`), atau masa tunggunya habis (`WaitingOver`); pesannya ditampilkan dalam bahasa Indonesia.
+- Mode contoh: `POST /api/demo/cancel` dengan token `stp_demo_…`, aturan sama seperti kontrak, tanpa uang sungguhan.
+
 ## Server MCP untuk AI agent
 
 Alamatnya `/api/mcp` (MCP Streamable HTTP). Agent masuk dengan header `Authorization: Bearer <token agent>`.

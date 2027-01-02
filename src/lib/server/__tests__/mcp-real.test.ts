@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPublicClient, createWalletClient, http, parseAbi, type Address, type PublicClient } from "viem";
 import { foundry } from "viem/chains";
 import { escrowAbi } from "@/lib/escrow-abi";
+import { cancelRevertMessage } from "@/lib/cancel-errors";
 import { tokenMessage } from "@/lib/agent-token";
 import { createEscrowService } from "@/lib/server/escrow-service";
 import { createMcpHandler } from "@/lib/server/mcp-handler";
@@ -169,5 +170,61 @@ describe.skipIf(!ready)("server MCP, mode asli di blockchain lokal (anvil)", () 
     expect((await make(stranger, stranger)).status).toBe(403); // bukan pemilik izin
     expect((await make(stranger, owner)).status).toBe(401); // tanda tangan bukan dari pemilik
     expect((await make(owner, owner, "9")).status).toBe(404); // izin tidak ada
+  });
+  it("pemilik mengubah masa tunggu (fitur 4) lalu membatalkan pembayaran (fitur 5): uang kembali ke dompetnya", async () => {
+    const wallet = createWalletClient({ chain: foundry, transport: http(rpc) });
+    const send = async (p: Promise<`0x${string}`>) => pub.waitForTransactionReceipt({ hash: await p });
+    const balance = (a: Address) => pub.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [a] });
+    const m = await pub.readContract({ address: escrow, abi: escrowAbi, functionName: "getMandate", args: [mandateId] });
+    await send(
+      wallet.writeContract({
+        address: escrow,
+        abi: escrowAbi,
+        functionName: "updateMandate",
+        args: [mandateId, m.maxPerPayment, m.totalLimit, BigInt(7200), m.expiresAt],
+        account: owner,
+      }),
+    );
+
+    const client = await connect(handle(), liveToken);
+    const res = await client.callTool({ name: "pay", arguments: { recipient: shop, amount_usdc: "5", note: "Salah kirim" } });
+    expect(res.isError, textOf(res)).toBeFalsy();
+    const p = res.structuredContent as Record<string, string>;
+    expect(p.id).toBe("2");
+    expect(Date.parse(p.release_at) - Date.parse(p.created_at)).toBe(7200 * 1000);
+    const first = (await client.callTool({ name: "get_payment", arguments: { payment_id: "1" } })).structuredContent as Record<string, string>;
+    expect(Date.parse(first.release_at) - Date.parse(first.created_at)).toBe(3600 * 1000);
+    expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "12.50" });
+
+    // Orang lain (termasuk dompet operator agent) tidak bisa membatalkan.
+    for (const who of [stranger, operator]) {
+      const err = await pub
+        .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(2)], account: who })
+        .then(() => null, (e: unknown) => e);
+      expect(cancelRevertMessage(err)).toContain("Hanya dompet yang membayar");
+    }
+
+    const ownerBefore = await balance(owner);
+    await send(wallet.writeContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(2)], account: owner }));
+    expect(await balance(owner)).toBe(ownerBefore + U(5));
+    expect(await balance(shop)).toBe(BigInt(0));
+    const got = (await client.callTool({ name: "get_payment", arguments: { payment_id: "2" } })).structuredContent as Record<string, string>;
+    expect(got.status).toBe("cancelled");
+    expect(got.cancellable_until).toBeNull();
+    expect((await client.callTool({ name: "get_spending_limit", arguments: {} })).structuredContent).toMatchObject({ remaining_usdc: "17.50" });
+
+    const again = await pub
+      .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(2)], account: owner })
+      .then(() => null, (e: unknown) => e);
+    expect(cancelRevertMessage(again)).toContain("sudah tidak ditahan");
+
+    // Setelah masa tunggu pembayaran pertama habis, tombol batal tidak bisa dipakai lagi.
+    await pub.request({ method: "evm_increaseTime" as never, params: [3601] as never });
+    await pub.request({ method: "evm_mine" as never, params: [] as never });
+    const late = await pub
+      .simulateContract({ address: escrow, abi: escrowAbi, functionName: "cancel", args: [BigInt(1)], account: owner })
+      .then(() => null, (e: unknown) => e);
+    expect(cancelRevertMessage(late)).toContain("sudah habis");
+    await client.close();
   });
 });

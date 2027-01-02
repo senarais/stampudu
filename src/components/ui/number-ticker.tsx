@@ -65,7 +65,11 @@ export function NumberTicker({
   useEffect(() => {
     const offChange = springValue.on("change", (latest) => {
       if (ref.current) {
-        ref.current.textContent = formatNumber(latest, decimalPlaces)
+        // Pegas bisa berhenti sedikit sebelum target (mis. 22,69 untuk 22,70). Begitu jaraknya
+        // tinggal kurang dari satu angka terakhir, tulis targetnya persis.
+        const target = motionValue.get()
+        const close = Math.abs(target - latest) < 10 ** -decimalPlaces
+        ref.current.textContent = formatNumber(close ? target : latest, decimalPlaces)
       }
     })
     const offDone = springValue.on("animationComplete", () => {

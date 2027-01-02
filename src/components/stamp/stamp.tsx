@@ -18,6 +18,8 @@ export type StampProps = {
   now: number | null;
   onCancel?: () => void;
   cancelling?: boolean;
+  /** Pengganti tombol batal bawaan (misalnya tombol dengan konfirmasi). Tampil hanya selama masa tunggu berjalan. */
+  cancelAction?: React.ReactNode;
   className?: string;
   /** Warna latar di belakang perangko, supaya lubang geriginya pas. */
   behind?: string;
@@ -36,6 +38,7 @@ export function Stamp({
   now,
   onCancel,
   cancelling,
+  cancelAction,
   className,
   behind,
 }: StampProps) {
@@ -91,7 +94,12 @@ export function Stamp({
 
         {memo && <p className="mt-4 border-t border-dashed border-line pt-3 text-sm text-ink-soft">{memo}</p>}
 
-        {status === "held" && onCancel && (
+        {status === "held" && cancelAction && waiting && <div className="mt-4">{cancelAction}</div>}
+        {status === "held" && cancelAction && !waiting && (
+          <p className="mt-4 text-center text-sm text-ink-soft">Masa tunggu habis, tidak bisa dibatalkan lagi.</p>
+        )}
+
+        {status === "held" && onCancel && !cancelAction && (
           <Button
             variant="danger"
             className="mt-4 w-full"
