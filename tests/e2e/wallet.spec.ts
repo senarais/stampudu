@@ -118,6 +118,7 @@ test.describe("connect wallet", () => {
     await page.goto("/app?mode=live");
     await page.getByTestId("connect-button").click();
     await expect(page.getByTestId("wallet-connected")).toContainText("MetaMask connected");
+    await expect(page.getByTestId("wallet-connected").locator('img[data-logo="metamask"]')).toBeVisible();
     await expect(page.getByTestId("wallet-address")).toHaveText("0x1111…1111");
     await expect(page.getByTestId("wallet-balance")).toHaveText("125.50");
     const calls = await page.evaluate(() => (window as unknown as { __walletCalls: string[] }).__walletCalls);
