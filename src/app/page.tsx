@@ -1,21 +1,23 @@
-import { SiteHeader } from "@/components/site/site-header";
-import { SiteFooter } from "@/components/site/site-footer";
-import { Hero } from "@/components/landing/hero";
-import { HowItWorks } from "@/components/landing/how-it-works";
-import { Feed } from "@/components/landing/feed";
+import "@fontsource-variable/inter/opsz.css";
+import "@/components/landing/landing.css";
+import { Closing } from "@/components/landing/closing";
+import { Controls } from "@/components/landing/controls";
 import { Developers } from "@/components/landing/developers";
+import { Hero } from "@/components/landing/hero";
+import { LandingHeader } from "@/components/landing/landing-header";
+import { Steps } from "@/components/landing/steps";
 
-export default function HomePage() {
+export default function Home() {
   return (
-    <>
-      <SiteHeader />
+    <div className="lp">
+      <LandingHeader />
       <main>
         <Hero />
-        <HowItWorks />
-        <Feed />
+        <Steps />
+        <Controls />
         <Developers />
       </main>
-      <SiteFooter />
-    </>
+      <Closing />
+    </div>
   );
 }
