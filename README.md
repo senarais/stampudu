@@ -125,7 +125,17 @@ kosong halaman ini menjelaskannya dan menawarkan mode contoh.
 npm test                 # tes unit (vitest); set ANVIL_BIN=path/ke/anvil untuk tes MCP di blockchain lokal
 npm run test:contracts   # tes smart contract (Foundry)
 npm run build && npm run test:e2e   # tes di browser (Playwright, desktop + HP)
+npm run test:mcp-lokal   # klien MCP sungguhan lewat HTTP ke aplikasi mode asli, semuanya di komputer sendiri
 ```
+
+`test:mcp-lokal` menyalakan anvil (blockchain lokal dengan chain id Base Sepolia), memasang kontrak sungguhan dan USDC
+tiruan, menyalakan Supabase tiruan kecil, membangun dan menjalankan aplikasi dalam mode asli (folder build terpisah
+`.next/mcp-lokal`), lalu klien MCP resmi menyambung ke `/api/mcp` seperti AI agent: buat token dengan tanda tangan
+dompet, bayar, batalkan (uang kembali), tunggu masa tunggu lalu penjadwal meneruskan (uang sampai ke penerima), dan
+penolakan batas. Tidak butuh key apa pun: kunci operator diambil dari akun bawaan anvil di memori dan tidak dicetak.
+Butuh `forge build` di `contracts/` dan anvil (`ANVIL_BIN` atau di PATH).
+
+Hasil cek keamanan kontrak ada di `contracts/KEAMANAN.md`.
 
 ## Isi repo
 
