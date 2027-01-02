@@ -48,7 +48,7 @@ export function ReleasePanel() {
 
 function Shell({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <section className={cn("rounded-[var(--radius-btn)] border border-line bg-surface p-6", className)} data-testid="release-panel">
+    <section className={cn("rounded-[var(--radius-card)] border border-line bg-surface p-6 md:p-8", className)} data-testid="release-panel">
       {children}
     </section>
   );
@@ -60,7 +60,7 @@ function Heading() {
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
         <Send size={16} /> Automatic release
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">Leave it, and the money arrives by itself</h2>
+      <h2 className="mt-1 font-wide text-[26px] leading-tight">Leave it, and the money arrives by itself</h2>
       <p className="mt-2 text-sm text-ink-soft">
         You don't need to press anything. Once the waiting period ends and the payment wasn't cancelled, the scheduler sends
         the money from the contract to the recipient. It can only go to the recipient recorded when the agent paid.
@@ -98,7 +98,7 @@ function FlowDiagram({ waitLabel }: { waitLabel: string }) {
   return (
     <div
       ref={box}
-      className="relative flex items-start justify-between rounded-[var(--radius-btn)] border border-line bg-paper px-3 py-5 sm:px-8"
+      className="relative flex items-start justify-between rounded-[var(--radius-btn)] bg-lavender/45 px-3 py-5 sm:px-8"
       data-testid="release-flow"
     >
       <Node ref={a} icon={<Wallet size={20} />} label="Your wallet" sub="the agent pays" />
@@ -142,7 +142,7 @@ function Body({
             value={Number(total) / 1_000_000}
             startValue={0}
             decimalPlaces={2}
-            className="font-wide text-3xl font-extrabold"
+            className="font-wide text-[34px] leading-none"
             data-testid="released-total"
           />
           <span className="text-sm text-ink-soft">USDC · {released.length} {released.length === 1 ? "payment" : "payments"}</span>
@@ -159,7 +159,7 @@ function Body({
         {rows === null ? (
           <div className="mt-4 h-24 animate-pulse rounded-[var(--radius-btn)] bg-paper" />
         ) : released.length === 0 ? (
-          <p className="mt-4 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="released-empty">
+          <p className="mt-4 rounded-[var(--radius-btn)] bg-lavender/55 p-4 text-sm text-ink-soft" data-testid="released-empty">
             No payments released yet.
           </p>
         ) : (
@@ -180,9 +180,9 @@ function when(ms: number) {
 
 function ReleasedRow({ r }: { r: ForwardRow }) {
   return (
-    <li className="rounded-[var(--radius-btn)] border border-line bg-surface p-3" data-testid="released-row">
+    <li className="rounded-[var(--radius-btn)] bg-lavender/45 p-3.5" data-testid="released-row">
       <div className="flex items-baseline gap-3">
-        <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(r.amount)}</p>
+        <p className="font-wide text-lg tabular-nums">{formatUsdc(r.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
         <p className="min-w-0 flex-1 truncate text-sm">{r.note || "No note"}</p>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-soft px-2 py-0.5 text-xs font-medium text-green">
@@ -214,7 +214,7 @@ function DueRow({ r, onReleaseNow }: { r: ForwardRow; onReleaseNow?: (id: string
   return (
     <div className="rounded-[var(--radius-btn)] border border-blue/40 bg-blue-soft p-3" data-testid="due-row">
       <div className="flex items-baseline gap-3">
-        <p className="font-wide text-lg font-bold tabular-nums">{formatUsdc(r.amount)}</p>
+        <p className="font-wide text-lg tabular-nums">{formatUsdc(r.amount)}</p>
         <p className="text-xs text-ink-soft">USDC</p>
         <p className="min-w-0 flex-1 truncate text-sm">{r.note || "No note"}</p>
       </div>
@@ -484,7 +484,7 @@ function RealRelease() {
     return (
       <Shell>
         <Heading />
-        <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="release-not-ready">
+        <div className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4" data-testid="release-not-ready">
           <p className="font-medium">Live releases can't be read yet.</p>
           <p className="mt-1 text-sm text-ink-soft">Settings still empty: NEXT_PUBLIC_ESCROW_ADDRESS.</p>
         </div>

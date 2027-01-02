@@ -40,7 +40,7 @@ export function MandatePanel() {
 
 function Shell({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <section className={cn("rounded-[var(--radius-btn)] border border-line bg-surface p-6", className)} data-testid="mandate-panel">
+    <section className={cn("rounded-[var(--radius-card)] border border-line bg-surface p-6 md:p-8", className)} data-testid="mandate-panel">
       {children}
     </section>
   );
@@ -52,7 +52,7 @@ function Heading({ demo }: { demo: boolean }) {
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
         <Zap size={16} /> Automatic payment mandate
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">The agent pays by itself, you set the limits</h2>
+      <h2 className="mt-1 font-wide text-[26px] leading-tight">The agent pays by itself, you set the limits</h2>
       <p className="mt-2 text-ink-soft">
         Set the limits once. After that the agent pays right away without waiting for your approval, but it can't go past
         these limits, and every payment is still held for the waiting period so you can still cancel it.
@@ -181,7 +181,7 @@ function MandateSummary({ m, now, actions, highlight }: { m: MandateView; now: n
       data-mandate-id={m.id}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="font-wide text-lg font-bold">Mandate #{m.id}</p>
+        <p className="font-wide text-lg">Mandate #{m.id}</p>
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -435,7 +435,7 @@ function RealMandate() {
     return (
       <Shell>
         <Heading demo={false} />
-        <div className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4" data-testid="mandate-not-ready">
+        <div className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4" data-testid="mandate-not-ready">
           <p className="font-medium">A live automatic payment mandate can't be created yet.</p>
           <p className="mt-1 text-sm text-ink-soft">
             Settings still empty: {missing.length ? missing.join(", ") : "unreadable"}. Meanwhile, try

@@ -57,7 +57,7 @@ function Shell({
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-btn)] border border-line bg-surface p-6",
+        "rounded-[var(--radius-card)] border border-line bg-surface p-6 md:p-8",
         className,
       )}
       data-testid="agent-panel"
@@ -73,7 +73,7 @@ function Heading({ demo }: { demo: boolean }) {
       <p className="flex items-center gap-2 text-sm font-medium text-blue">
         <Bot size={16} /> For AI agents
       </p>
-      <h2 className="mt-1 font-wide text-2xl font-bold">
+      <h2 className="mt-1 font-wide text-[26px] leading-tight">
         Connect an AI agent through MCP
       </h2>
       <p className="mt-2 text-ink-soft">
@@ -114,7 +114,7 @@ function DemoAgent() {
     <Shell>
       <Heading demo />
       {!mandate ? (
-        <p className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4 text-sm text-ink-soft" data-testid="agent-needs-mandate">
+        <p className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4 text-sm text-ink-soft" data-testid="agent-needs-mandate">
           Turn on an automatic payment mandate above first. An agent token is always tied to one mandate, so the agent
           can't pay outside its limits.
         </p>
@@ -221,7 +221,7 @@ function RealAgent() {
       <Shell>
         <Heading demo={false} />
         <div
-          className="mt-6 rounded-[var(--radius-btn)] border border-dashed border-line p-4"
+          className="mt-6 rounded-[var(--radius-btn)] bg-lavender/55 p-4"
           data-testid="server-not-ready"
         >
           <p className="font-medium">The live-mode MCP server is not set up yet.</p>
@@ -482,7 +482,7 @@ function Playground({
   return (
     <div className="mt-8">
       <div>
-        <h3 className="font-wide text-lg font-bold">
+        <h3 className="font-wide text-lg">
           Try paying as the agent
         </h3>
         <p className="mt-1 text-sm text-ink-soft">
@@ -494,7 +494,7 @@ function Playground({
         {limit && (
           <p className="mt-3 inline-flex flex-wrap items-baseline gap-x-2 rounded-[var(--radius-btn)] bg-blue-soft px-3 py-2 text-sm" data-testid="budget-left">
             <span className="text-ink-soft">Mandate limit left</span>
-            <NumberTicker value={limit.remaining} decimalPlaces={2} className="font-wide text-lg font-bold text-ink" />
+            <NumberTicker value={limit.remaining} decimalPlaces={2} className="font-wide text-lg text-ink" />
             <span className="text-ink-soft">USDC · max {Number(limit.perPayment).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per payment</span>
           </p>
         )}
@@ -561,7 +561,7 @@ function Playground({
         </div>
       </div>
       <div className="mt-8">
-        <h3 className="font-wide text-lg font-bold">Payments from the agent</h3>
+        <h3 className="font-wide text-lg">Payments from the agent</h3>
         <p className="mt-1 text-sm text-ink-soft">
           Read through the list_payments tool. During the waiting period you can
           cancel one and the money goes back to your wallet. The agent has no

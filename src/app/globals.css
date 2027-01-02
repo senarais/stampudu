@@ -3,32 +3,43 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --paper: #eef1f4;
+  /* Mercury DESIGN.md (awesome-design-md): a pale day world, one indigo action color, light type. */
+  --paper: #fbfcfd;
   --surface: #ffffff;
-  --ink: #1b2233;
-  --ink-soft: #5a6478;
-  --line: #d5dbe3;
-  --blue: #0052ff;
-  --blue-soft: #e5edff;
-  --red: #d6342c;
-  --red-soft: #fbe9e8;
-  --green: #1f7a4d;
-  --green-soft: #e4f2ea;
+  --surface-tint: #fbfbff;
+  --lavender: #edecfb;
+  --night: #171721;
+  --night-raised: #1e1e2a;
+  --ink: #28253b;
+  --ink-soft: #554e7b;
+  --line: rgba(85, 78, 123, 0.14);
+  --blue: #5266eb;
+  --blue-soft: #edecfb;
+  --red: #b3364f;
+  --red-soft: #f8e4ea;
+  --green: #2f7561;
+  --green-soft: #dff0ea;
+  --pill: rgba(82, 102, 235, 0.1);
+  --pill-hover: rgba(82, 102, 235, 0.18);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --paper: #0e1320;
-  --surface: #161c2c;
-  --ink: #e8ecf3;
-  --ink-soft: #9aa4b8;
-  --line: #2a3247;
-  --blue: #3d7bff;
-  --blue-soft: #16244a;
-  --red: #f0615a;
-  --red-soft: #3a1c1f;
-  --green: #3fb37a;
-  --green-soft: #12301f;
+  --paper: #171721;
+  --surface: #1e1e2a;
+  --surface-tint: #1b1b26;
+  --lavender: #262636;
+  --ink: #ededf3;
+  --ink-soft: #b4b4c2;
+  --line: rgba(195, 195, 204, 0.14);
+  --blue: #7184f0;
+  --blue-soft: #262a45;
+  --red: #f0a3b2;
+  --red-soft: rgba(240, 163, 178, 0.14);
+  --green: #9fdcc6;
+  --green-soft: rgba(159, 220, 198, 0.14);
+  --pill: rgba(156, 180, 232, 0.16);
+  --pill-hover: rgba(156, 180, 232, 0.26);
   color-scheme: dark;
 }
 
@@ -44,9 +55,14 @@
   --color-red-soft: var(--red-soft);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-lavender: var(--lavender);
+  --color-night: var(--night);
+  --color-pill: var(--pill);
+  --color-pill-hover: var(--pill-hover);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --radius-btn: 6px;
+  --radius-btn: 10px;
+  --radius-card: 12px;
   --radius-stamp: 2px;
   --animate-shine: shine var(--duration) infinite linear;
   --animate-rippling: rippling var(--duration) ease-out;
@@ -72,12 +88,34 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-variation-settings: "wdth" 100;
+  font-optical-sizing: auto;
+  font-weight: 380;
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Headlines and big numbers. Mercury sets them at a light 480 weight, so this wins over
+ * Tailwind's font-bold / font-extrabold (those live in a cascade layer, this rule does not).
+ */
 .font-wide {
+  font-weight: 480;
+  letter-spacing: -0.01em;
+}
+
+/* The postage stamp keeps its own wide, heavy letters: it is a printed stamp, not page text. */
+.font-stamp {
+  font-family: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   font-variation-settings: "wdth" 115;
+  font-weight: 800;
+}
+
+/* Small uppercase label above a section, with its step number. */
+.eyebrow {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 /* The stamp's perforated edge: small background-colored holes along all four edges. */
